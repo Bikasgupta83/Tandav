@@ -217,7 +217,12 @@ const storeConfigSchema = new mongoose.Schema(
       },
       backgroundColor: { type: String, default: "black" },
       copyright: { type: String, default: "© 2026 Tandav. All rights reserved." }
-    }
+    },
+
+    pages: {
+      type: Array,
+      default: []
+    },
   },
   { timestamps: true }
 );

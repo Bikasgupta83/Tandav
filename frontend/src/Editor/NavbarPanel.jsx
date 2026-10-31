@@ -4,12 +4,9 @@ import {
     POSITION_OPTIONS, PADDING_OPTIONS, MARGIN_OPTIONS, RADIUS_OPTIONS, BORDER_STYLE_OPTIONS,
 } from "./navbarConfig";
 
-const inputCls =
-    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 focus:border-orange-500 focus:outline-none";
+const inputCls = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 focus:border-orange-500 focus:outline-none";
 
-// =====================================================================
-// Small shared controls
-// =====================================================================
+
 
 const swatchColorMap = {
     white: "bg-white border border-gray-300", black: "bg-black",
@@ -314,14 +311,14 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
                 <p className="mt-2 text-[10px] text-gray-400">A style is a starting point. You can fine-tune everything below.</p>
             </section>
 
-            {/* STEP 2 */}
-            <section className="rounded-xl border border-orange-200 bg-white shadow-xs">
-                <div className="flex items-center justify-between rounded-t-xl border-b border-orange-100 bg-orange-50 px-4 py-3">
+            {/* STEP 2 - Updated with neutral styling */}
+            <section className="rounded-xl border border-gray-200 bg-white shadow-xs">
+                <div className="flex items-center justify-between rounded-t-xl border-b border-gray-100 bg-gray-50 px-4 py-3">
                     <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-orange-600 text-[10px] font-bold text-white">2</span>
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-700 text-[10px] font-bold text-white">2</span>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">Customize</h3>
                     </div>
-                    <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 border border-gray-200">
                         {activePreset ? activePreset.label : "Custom"}
                     </span>
                 </div>
