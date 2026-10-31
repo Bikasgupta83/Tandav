@@ -2,6 +2,7 @@
 
 const StoreConfig = require("../models/StoreConfig");
 
+
 // ======================================
 // GET ALL STORES FOR LOGGED-IN USER
 // ======================================
@@ -105,7 +106,8 @@ const updateConfig = async (req, res) => {
       return res.status(400).json({ success: false, message: "Store ID is required" });
     }
 
-    const allowedFields = ["storeName", "storeEmail", "storePassword", "templateId", "navbar", "hero", "products"];
+    const allowedFields = ["storeName", "storeEmail", "storePassword", "templateId", "navbar", "hero", "products", "about", "testimonials", "footer"];
+    
     const updateData = {};
 
     for (const field of allowedFields) {

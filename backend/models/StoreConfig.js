@@ -2,7 +2,7 @@
 
 const mongoose = require("mongoose");
 
-// Sub-links for dropdown menus
+// ---------- Navbar sub-schemas ----------
 const subLinkSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
@@ -11,16 +11,60 @@ const subLinkSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Main navigation links with optional badges and child dropdowns
 const navLinkSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     href: { type: String, required: true },
     badge: { type: String, default: "" },
-    children: {
-      type: [subLinkSchema],
-      default: []
-    }
+    children: { type: [subLinkSchema], default: [] }
+  },
+  { _id: false }
+);
+
+// ---------- Hero sub-schema (Slider carousel cards) ----------
+const placeSchema = new mongoose.Schema(
+  {
+    tag: { type: String, default: "" },
+    title: { type: String, default: "" },
+    description: { type: String, default: "" },
+    image: { type: String, default: "" }
+  },
+  { _id: false }
+);
+
+// ---------- Products / Testimonials / Footer sub-schemas ----------
+const productItemSchema = new mongoose.Schema(
+  {
+    name: { type: String, default: "" },
+    category: { type: String, default: "" },
+    price: { type: String, default: "" },
+    image: { type: String, default: "" }
+  },
+  { _id: false }
+);
+
+const reviewItemSchema = new mongoose.Schema(
+  {
+    name: { type: String, default: "" },
+    role: { type: String, default: "" },
+    review: { type: String, default: "" },
+    rating: { type: Number, min: 1, max: 5, default: 5 }
+  },
+  { _id: false }
+);
+
+const footerLinkSchema = new mongoose.Schema(
+  {
+    name: { type: String, default: "" },
+    href: { type: String, default: "/" }
+  },
+  { _id: false }
+);
+
+const socialSchema = new mongoose.Schema(
+  {
+    platform: { type: String, default: "twitter" },
+    url: { type: String, default: "" }
   },
   { _id: false }
 );
@@ -33,15 +77,11 @@ const storeConfigSchema = new mongoose.Schema(
       required: true,
       index: true
     },
-    storeName: {
-      type: String,
-      default: "My Storefront",
-      trim: true
-    },
+    storeName: { type: String, default: "My Storefront", trim: true },
     storeEmail: { type: String, default: "" },
     storePassword: { type: String, default: "" },
 
-    // Navbar Configurations (includes dynamic navLinks)
+    // ---------------- Navbar ----------------
     navbar: {
       logoName: { type: String, default: "Tandav" },
       logoImg: { type: String, default: "/logo.png" },
@@ -89,17 +129,94 @@ const storeConfigSchema = new mongoose.Schema(
       }
     },
 
-    // Hero Section Configurations
+    // ---------------- Hero ----------------
     hero: {
       variant: { type: String, default: "banner" },
       title: { type: String, default: "Empowering Small Businesses with Custom Digital Storefronts" },
       subtitle: { type: String, default: "Build, customize, and launch your storefront in minutes." },
-      buttonText: { type: String, default: "Get Started Free" }
+      buttonText: { type: String, default: "Get Started Free" },
+      eyebrow: { type: String, default: "Discover the world" },
+      bgImage: { type: String, default: "" },
+      videoSrc: { type: String, default: "" },
+      poster: { type: String, default: "" },
+      productImg: { type: String, default: "" },
+      avatarSrc: { type: String, default: "" },
+      places: { type: [placeSchema], default: [] }
     },
 
-    // Products Section Configurations
+    // ---------------- Products ----------------
     products: {
-      sectionTitle: { type: String, default: "Featured Products & Templates" }
+      visible: { type: Boolean, default: true },
+      sectionTitle: { type: String, default: "Featured Products & Templates" },
+      subtitle: { type: String, default: "Hand-picked items our customers love." },
+      columns: { type: Number, min: 2, max: 4, default: 3 },
+      items: {
+        type: [productItemSchema],
+        default: [
+          { name: "Mill Flour Starter Pouch", category: "Packaging & Goods", price: "₹299", image: "" },
+          { name: "Enterprise Storefront Theme", category: "Web Templates", price: "₹1,499", image: "" },
+          { name: "Automated Inventory Addon", category: "SaaS Plugins", price: "₹799", image: "" }
+        ]
+      }
+    },
+
+    // ---------------- About ----------------
+    about: {
+      visible: { type: Boolean, default: true },
+      heading: { type: String, default: "About Our Store" },
+      description: {
+        type: String,
+        default:
+          "We help small businesses launch beautiful, fast storefronts without writing a single line of code.\n\nEvery template is built to be customized, so your brand always looks like yours."
+      },
+      image: { type: String, default: "" },
+      layout: { type: String, default: "image-left" }
+    },
+
+    // ---------------- Testimonials ----------------
+    testimonials: {
+      visible: { type: Boolean, default: true },
+      heading: { type: String, default: "What Our Customers Say" },
+      subtitle: { type: String, default: "Real reviews from real shoppers." },
+      layout: { type: String, default: "cards" },
+      items: {
+        type: [reviewItemSchema],
+        default: [
+          { name: "Aarav Sharma", role: "Verified buyer", review: "Setting up my store took an afternoon. The templates look professional and my customers love them.", rating: 5 },
+          { name: "Priya Patel", role: "Boutique owner", review: "Super easy to customize. I changed the colors and products and it felt like my own brand right away.", rating: 5 },
+          { name: "Rohan Mehta", role: "Small business owner", review: "Great value and quick support. A few more templates would make it perfect.", rating: 4 }
+        ]
+      }
+    },
+
+    // ---------------- Footer ----------------
+    footer: {
+      visible: { type: Boolean, default: true },
+      useNavbarLogo: { type: Boolean, default: true },
+      logoName: { type: String, default: "Tandav" },
+      logoImg: { type: String, default: "/logo.png" },
+      description: {
+        type: String,
+        default: "Custom digital storefronts for growing businesses. Build, customize and launch in minutes."
+      },
+      links: {
+        type: [footerLinkSchema],
+        default: [
+          { name: "Home", href: "/home" },
+          { name: "Products", href: "/products" },
+          { name: "About", href: "/about" }
+        ]
+      },
+      socials: {
+        type: [socialSchema],
+        default: [
+          { platform: "twitter", url: "https://twitter.com" },
+          { platform: "facebook", url: "https://facebook.com" },
+          { platform: "instagram", url: "https://instagram.com" }
+        ]
+      },
+      backgroundColor: { type: String, default: "black" },
+      copyright: { type: String, default: "© 2026 Tandav. All rights reserved." }
     }
   },
   { timestamps: true }
