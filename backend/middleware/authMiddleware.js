@@ -9,8 +9,15 @@ const verifyToken = (req, res, next) => {
 
   try {
     const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET); // { id, iat, exp }
-    req.user = { id: decoded.id };
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    
+    // Support both `id` (regular login/signup) and `userId` (Google OAuth)
+    req.user = { id: decoded.id || decoded.userId };
+
+    if (!req.user.id) {
+      return res.status(401).json({ success: false, message: "Not authorized, invalid token payload" });
+    }
+
     next();
   } catch (error) {
     return res.status(401).json({ success: false, message: "Not authorized, token invalid or expired" });
@@ -23,7 +30,7 @@ const protect = async (req, res, next) => {
     try {
       token = req.headers.authorization.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = decoded; // Attach user payload to request
+      req.user = { id: decoded.id || decoded.userId };
       next();
     } catch (error) {
       return res.status(401).json({ message: 'Not authorized, token failed' });
@@ -35,4 +42,4 @@ const protect = async (req, res, next) => {
   }
 };
 
-module.exports = { verifyToken, protect};
+module.exports = { verifyToken, protect };

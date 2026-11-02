@@ -4,13 +4,16 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const dns = require("dns"); // 1. Import Node's DNS module
+const passport = require("passport"); // 2. Import passport
 const connectDB = require("./config/db");
 const configRoutes = require("./routes/configRoutes");
 const authRoutes = require("./routes/authRoutes");
 
-
 // Load environment variables
 dotenv.config();
+
+// Load passport configuration (Make sure this file exists at config/passport.js)
+require("./config/passport"); 
 
 // 2. Force Node.js to use reliable public DNS servers (Google DNS)
 dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1"]);
@@ -23,6 +26,7 @@ const app = express();
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(passport.initialize()); // 3. Initialize passport middleware
 
 // Mount Routes
 app.use("/api/config", configRoutes);

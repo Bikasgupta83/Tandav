@@ -2,6 +2,39 @@
 
 const StoreConfig = require("../models/StoreConfig");
 
+const DEFAULT_SECTIONS = [
+  { id: "navbar", label: "Navbar" },
+  { id: "hero", label: "Hero" },
+  { id: "products", label: "Products" },
+  { id: "about", label: "About" },
+  { id: "testimonials", label: "Reviews" },
+  { id: "footer", label: "Footer" }
+];
+
+// ======================================
+// HELPER: SYNC PAGES FROM NAVBAR LINKS
+// ======================================
+const buildPagesFromNavbar = (navbar = {}, existingPages = []) => {
+  // If showNavLinks is false, pages must be empty
+  if (!navbar || navbar.showNavLinks === false || !Array.isArray(navbar.navLinks)) {
+    return [];
+  }
+
+  return navbar.navLinks
+    .filter((link) => link && typeof link.href === "string" && link.href.trim() !== "")
+    .map((link) => {
+      const existing = Array.isArray(existingPages)
+        ? existingPages.find((p) => p && p.href === link.href)
+        : null;
+
+      return {
+        name: link.name || "Untitled Page",
+        href: link.href.trim(),
+        badge: link.badge || "",
+        sections: existing?.sections?.length ? existing.sections : DEFAULT_SECTIONS
+      };
+    });
+};
 
 // ======================================
 // GET ALL STORES FOR LOGGED-IN USER
@@ -17,7 +50,18 @@ const getAllStores = async (req, res) => {
         userId: req.user.id,
         storeName: "My First Store"
       });
+      newStore.pages = buildPagesFromNavbar(newStore.navbar, newStore.pages);
+      await newStore.save();
       stores = [newStore];
+    } else {
+      // Ensure existing stores have their pages array synced with navbar.navLinks
+      for (const store of stores) {
+        const syncedPages = buildPagesFromNavbar(store.navbar, store.pages);
+        if (JSON.stringify(store.pages) !== JSON.stringify(syncedPages)) {
+          store.pages = syncedPages;
+          await store.save();
+        }
+      }
     }
 
     return res.status(200).json({
@@ -60,6 +104,13 @@ const getConfig = async (req, res) => {
       });
     }
 
+    // Ensure pages are synced with navbar.showNavLinks and navbar.navLinks
+    const syncedPages = buildPagesFromNavbar(config.navbar, config.pages);
+    if (JSON.stringify(config.pages) !== JSON.stringify(syncedPages)) {
+      config.pages = syncedPages;
+      await config.save();
+    }
+
     return res.status(200).json({
       success: true,
       data: config
@@ -84,6 +135,9 @@ const createStore = async (req, res) => {
       storePassword: storePassword || ""
     });
 
+    newStore.pages = buildPagesFromNavbar(newStore.navbar, newStore.pages);
+    await newStore.save();
+
     return res.status(201).json({
       success: true,
       message: "Store created successfully",
@@ -106,14 +160,33 @@ const updateConfig = async (req, res) => {
       return res.status(400).json({ success: false, message: "Store ID is required" });
     }
 
-    const allowedFields = ["storeName", "storeEmail", "storePassword", "templateId", "navbar", "hero", "products", "about", "testimonials", "footer"];
-    
+    const allowedFields = [
+      "storeName",
+      "storeEmail",
+      "storePassword",
+      "templateId",
+      "navbar",
+      "hero",
+      "products",
+      "about",
+      "testimonials",
+      "footer",
+      "sectionsOrder",
+      "pages"
+    ];
+
     const updateData = {};
 
     for (const field of allowedFields) {
       if (Object.prototype.hasOwnProperty.call(req.body, field)) {
         updateData[field] = req.body[field];
       }
+    }
+
+    // Automatically sync `pages` whenever `navbar` or `pages` is updated
+    if (updateData.navbar) {
+      const basePages = Array.isArray(updateData.pages) ? updateData.pages : [];
+      updateData.pages = buildPagesFromNavbar(updateData.navbar, basePages);
     }
 
     // CRITICAL: Update ONLY if _id matches storeId AND userId strictly matches req.user.id

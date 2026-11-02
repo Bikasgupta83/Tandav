@@ -69,6 +69,35 @@ const socialSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// ---------- Sections & Pages sub-schemas ----------
+const sectionItemSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    label: { type: String, required: true }
+  },
+  { _id: false }
+);
+
+const pageSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    href: { type: String, required: true },
+    badge: { type: String, default: "" },
+    sections: {
+      type: [sectionItemSchema],
+      default: [
+        { id: "navbar", label: "Navbar" },
+        { id: "hero", label: "Hero" },
+        { id: "products", label: "Products" },
+        { id: "about", label: "About" },
+        { id: "testimonials", label: "Reviews" },
+        { id: "footer", label: "Footer" }
+      ]
+    }
+  },
+  { _id: false }
+);
+
 const storeConfigSchema = new mongoose.Schema(
   {
     userId: {
@@ -80,6 +109,7 @@ const storeConfigSchema = new mongoose.Schema(
     storeName: { type: String, default: "My Storefront", trim: true },
     storeEmail: { type: String, default: "" },
     storePassword: { type: String, default: "" },
+    templateId: { type: String, default: "" },
 
     // ---------------- Navbar ----------------
     navbar: {
@@ -219,10 +249,64 @@ const storeConfigSchema = new mongoose.Schema(
       copyright: { type: String, default: "© 2026 Tandav. All rights reserved." }
     },
 
-    pages: {
-      type: Array,
-      default: []
+    // ---------------- Sections Order ----------------
+    sectionsOrder: {
+      type: [sectionItemSchema],
+      default: [
+        { id: "navbar", label: "Navbar" },
+        { id: "hero", label: "Hero" },
+        { id: "products", label: "Products" },
+        { id: "about", label: "About" },
+        { id: "testimonials", label: "Reviews" },
+        { id: "footer", label: "Footer" }
+      ]
     },
+
+    // ---------------- Pages (Synced with navbar.navLinks) ----------------
+    pages: {
+      type: [pageSchema],
+      default: [
+        {
+          name: "Home",
+          href: "/home",
+          badge: "",
+          sections: [
+            { id: "navbar", label: "Navbar" },
+            { id: "hero", label: "Hero" },
+            { id: "products", label: "Products" },
+            { id: "about", label: "About" },
+            { id: "testimonials", label: "Reviews" },
+            { id: "footer", label: "Footer" }
+          ]
+        },
+        {
+          name: "Products",
+          href: "/products",
+          badge: "Hot",
+          sections: [
+            { id: "navbar", label: "Navbar" },
+            { id: "hero", label: "Hero" },
+            { id: "products", label: "Products" },
+            { id: "about", label: "About" },
+            { id: "testimonials", label: "Reviews" },
+            { id: "footer", label: "Footer" }
+          ]
+        },
+        {
+          name: "About",
+          href: "/about",
+          badge: "",
+          sections: [
+            { id: "navbar", label: "Navbar" },
+            { id: "hero", label: "Hero" },
+            { id: "products", label: "Products" },
+            { id: "about", label: "About" },
+            { id: "testimonials", label: "Reviews" },
+            { id: "footer", label: "Footer" }
+          ]
+        }
+      ]
+    }
   },
   { timestamps: true }
 );
