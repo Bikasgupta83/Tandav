@@ -1,0 +1,5 @@
+import FormPage from "../../../components/BusinessDashboard/FormPage";
+const fields = [{"name": "name", "label": "Product name", "type": "text", "required": true, "placeholder": "Enter product name"}, {"name": "sku", "label": "SKU", "type": "text", "required": true, "placeholder": "Enter sku"}, {"name": "price", "label": "Price (INR)", "type": "number", "required": true, "placeholder": "Enter price (inr)"}, {"name": "stock", "label": "Stock quantity", "type": "number", "required": true, "placeholder": "Enter stock quantity"}, {"name": "category", "label": "Category", "type": "select", "required": false, "placeholder": "Enter category", "options": ["Electronics", "Clothing", "Accessories", "Home"]}, {"name": "description", "label": "Description", "type": "textarea", "required": false, "placeholder": "Enter description"}];
+export default function AddProduct() {
+  return <FormPage title="Add Product" description="Add a new product to your store." fields={fields} submitLabel="Save product" backTo="/dashboard/products" onSubmit={values => console.log("Add Product demo submission:", values)} />;
+}

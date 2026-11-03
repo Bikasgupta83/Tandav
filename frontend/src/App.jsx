@@ -1,8 +1,8 @@
+
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import RequireAuth from "./components/RequireAuth";
 
-import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import PublicStore from "./pages/PublicStore";
@@ -14,24 +14,51 @@ import LandingPage from "./pages/LandingPage";
 
 import { getToken } from "./utils/api";
 
+// Business Dashboard
+import DashboardLayout from "./components/BusinessDashboard/DashboardLayout";
+import Overview from "./pages/BusinessDashboard/Overview";
+
+import WebsiteOverview from "./pages/BusinessDashboard/Website/WebsiteOverview";
+import Pages from "./pages/BusinessDashboard/Website/Pages";
+import Domain from "./pages/BusinessDashboard/Website/Domain";
+
+import Products from "./pages/BusinessDashboard/Products/Products";
+import AddProduct from "./pages/BusinessDashboard/Products/AddProduct";
+import EditProduct from "./pages/BusinessDashboard/Products/EditProduct";
+
+import Orders from "./pages/BusinessDashboard/Orders/Orders";
+import OrderDetails from "./pages/BusinessDashboard/Orders/OrderDetails";
+
+import Customers from "./pages/BusinessDashboard/Customers/Customers";
+import CustomerDetails from "./pages/BusinessDashboard/Customers/CustomerDetails";
+
+import Marketing from "./pages/BusinessDashboard/Marketing/Marketing";
+import Coupons from "./pages/BusinessDashboard/Marketing/Coupons";
+import Campaigns from "./pages/BusinessDashboard/Marketing/Campaigns";
+
+import TeamManagement from "./pages/BusinessDashboard/Team/TeamManagement";
+import InviteMember from "./pages/BusinessDashboard/Team/InviteMember";
+import EditMember from "./pages/BusinessDashboard/Team/EditMember";
+
+import Analytics from "./pages/BusinessDashboard/Analytics/Analytics";
+import Billing from "./pages/BusinessDashboard/Billing/Billing";
+
+import Settings from "./pages/BusinessDashboard/Settings/Settings";
+import GeneralSettings from "./pages/BusinessDashboard/Settings/GeneralSettings";
+import ProfileSettings from "./pages/BusinessDashboard/Settings/ProfileSettings";
+import SecuritySettings from "./pages/BusinessDashboard/Settings/SecuritySettings";
+
+import Support from "./pages/BusinessDashboard/Support/Support";
+
 export default function App() {
     const isAuthenticated = Boolean(getToken());
 
     return (
         <Routes>
-            {/* Default Route */}
+
+            {/* Public Landing Page */}
             <Route
                 path="/"
-                element={
-                    <Navigate
-                        to={isAuthenticated ? "/dashboard" : "/landing"}
-                        replace
-                    />
-                }
-            />
-
-            <Route
-                path="/landing"
                 element={
                     isAuthenticated
                         ? <Navigate to="/dashboard" replace />
@@ -39,24 +66,91 @@ export default function App() {
                 }
             />
 
+            {/* Authentication */}
             <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
 
+            {/* Google OAuth Callback */}
             <Route
                 path="/auth/google/callback"
                 element={<GoogleCallback />}
             />
 
-            <Route path="/signup" element={<Signup />} />
-
+            {/* Protected Business Dashboard */}
             <Route
                 path="/dashboard"
                 element={
                     <RequireAuth>
-                        <Dashboard />
+                        <DashboardLayout />
                     </RequireAuth>
                 }
-            />
+            >
+                <Route index element={<Overview />} />
 
+                {/* Website */}
+                <Route path="website" element={<WebsiteOverview />} />
+                <Route path="website/pages" element={<Pages />} />
+                <Route path="website/domain" element={<Domain />} />
+
+                {/* Products */}
+                <Route path="products" element={<Products />} />
+                <Route path="products/new" element={<AddProduct />} />
+                <Route path="products/:id/edit" element={<EditProduct />} />
+
+                {/* Orders */}
+                <Route path="orders" element={<Orders />} />
+                <Route path="orders/:id" element={<OrderDetails />} />
+
+                {/* Customers */}
+                <Route path="customers" element={<Customers />} />
+                <Route path="customers/:id" element={<CustomerDetails />} />
+
+                {/* Marketing */}
+                <Route path="marketing" element={<Marketing />} />
+                <Route path="marketing/coupons" element={<Coupons />} />
+                <Route path="marketing/campaigns" element={<Campaigns />} />
+
+                {/* Team Management */}
+                <Route path="team" element={<TeamManagement />} />
+                <Route path="team/invite" element={<InviteMember />} />
+                <Route path="team/:id/edit" element={<EditMember />} />
+
+                {/* Analytics */}
+                <Route path="analytics" element={<Analytics />} />
+
+                {/* Billing */}
+                <Route path="billing" element={<Billing />} />
+
+                {/* Settings */}
+                <Route path="settings" element={<Settings />} />
+                <Route
+                    path="settings/general"
+                    element={<GeneralSettings />}
+                />
+                <Route
+                    path="settings/profile"
+                    element={<ProfileSettings />}
+                />
+                <Route
+                    path="settings/security"
+                    element={<SecuritySettings />}
+                />
+
+                {/* Support */}
+                <Route path="support" element={<Support />} />
+
+                {/* Dashboard fallback */}
+                <Route
+                    path="*"
+                    element={<Navigate to="/dashboard" replace />}
+                />
+            </Route>
+
+            {/* Existing Dashboard Route */}
+            {/* Keep this only if Dashboard.jsx is used for a different dashboard.
+                Otherwise, remove the old Dashboard component/import. */}
+
+            {/* Template Editor */}
             <Route
                 path="/editor"
                 element={<Navigate to="/dashboard" replace />}
@@ -71,9 +165,12 @@ export default function App() {
                 }
             />
 
+            {/* Public Customer Store */}
             <Route path="/s/:slug" element={<PublicStore />} />
 
+            {/* Not Found */}
             <Route path="*" element={<NotFound />} />
+
         </Routes>
     );
 }
