@@ -107,6 +107,7 @@ Field types: `text`, `url`, `textarea`, `select`, `number`, `range`, `toggle`, `
 - Published stores update automatically as you edit (the public page reads the same saved document).
 
 
+___
 
 
 # Config of Dashboard Page and RBAC
