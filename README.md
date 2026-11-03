@@ -105,3 +105,439 @@ Field types: `text`, `url`, `textarea`, `select`, `number`, `range`, `toggle`, `
 - The storefront has no customer accounts or checkout yet: the navbar's Login / Sign-up buttons and product buttons are
   ordinary links you set in the editor (for example a WhatsApp or payment link).
 - Published stores update automatically as you edit (the public page reads the same saved document).
+
+
+
+
+# Config of Dashboard Page and RBAC
+
+# Tandav – Business Owner / Admin Dashboard
+
+## 1. Overview
+
+The Business Owner / Admin Dashboard is the management panel provided to every business that creates a website using Tandav.
+
+When a user registers on Tandav and creates their first business website, that user automatically becomes the **Business Owner / Admin** of that website.
+
+The owner can manage the website, products, orders, customers, employees, content, and business settings without directly accessing the database or writing code.
+
+### Main Objectives
+
+- Provide a centralized business management dashboard.
+- Allow business owners to manage their websites.
+- Allow owners to invite and manage employees.
+- Provide role-based access control (RBAC).
+- Protect business data from unauthorized access.
+- Support multiple businesses under the Tandav platform.
+
+---
+
+## 2. User Registration and Ownership Assignment
+
+### Automatic Owner Assignment
+
+Whenever a new user registers on Tandav:
+
+1. Create a user account.
+2. When the user creates a business website, create its StoreConfig.
+3. Automatically assign the creator as the owner of that store.
+4. Grant the owner all permissions for that store.
+5. Redirect the user to the Business Owner / Admin Dashboard.
+
+**Example:**
+
+| Field | Value |
+|---|---|
+| User Name | Bikas Gupta |
+| Email | bikas@example.com |
+| Store Name | ABC Fashion |
+| Store ID | Generated MongoDB ObjectId |
+| Account Role | Business Owner |
+| Store Status | Active |
+
+The account creator should not need to request owner permissions manually.
+
+---
+
+## 3. Dashboard Layout
+
+### A. Sidebar Navigation
+
+The sidebar provides access to all business management modules.
+
+#### 1. Overview
+- Dashboard Home
+- Business Performance
+- Sales Overview
+- Website Analytics
+
+#### 2. Website Management
+- Website Overview
+- Edit Website
+- Manage Pages
+- Navigation Menu
+- Website Sections
+- Themes and Appearance
+- SEO Settings
+- Domain Management
+- Website Publish / Unpublish
+
+#### 3. Products & Inventory
+- All Products
+- Add New Product
+- Product Categories
+- Inventory Management
+- Stock Management
+
+#### 4. Orders
+- All Orders
+- Pending Orders
+- Processing Orders
+- Completed Orders
+- Cancelled Orders
+- Refund Management
+
+#### 5. Customers
+- Customer List
+- Customer Details
+- Customer Orders
+- Customer Enquiries
+
+#### 6. Marketing
+- Discount Coupons
+- Promotions
+- Campaign Management
+- SEO Management
+
+#### 7. Team Management
+- All Employees
+- Invite Employee
+- Employee Roles
+- Permissions Management
+- Employee Activity Logs
+
+#### 8. Reports
+- Sales Reports
+- Revenue Reports
+- Order Reports
+- Product Performance
+- Customer Reports
+
+#### 9. Settings
+- Business Profile
+- Store Information
+- Account Settings
+- Payment Settings
+- Shipping Settings
+- Notification Settings
+- Subscription and Billing
+
+---
+
+## 4. Business Owner / Admin Permissions
+
+The Business Owner has complete control over their own business website.
+
+| Module | Owner Access |
+|---|---|
+| Dashboard | Full Access |
+| Website Editor | Full Access |
+| Pages | Full Access |
+| Products | Full Access |
+| Orders | Full Access |
+| Customers | Full Access |
+| Marketing | Full Access |
+| Team Management | Full Access |
+| Reports | Full Access |
+| Business Settings | Full Access |
+| Subscription | Full Access |
+
+The owner can invite employees and assign restricted permissions.
+
+---
+
+## 5. Team Management
+
+Team Management allows the business owner to invite employees who will help manage the website.
+
+### Employee Management Features
+
+- Invite employees through email.
+- Assign predefined roles.
+- Customize employee permissions.
+- Activate or deactivate employee accounts.
+- Remove employees from a business.
+- Reset or revoke employee access.
+- View employee activity history.
+
+### Employee Roles
+
+| Role | Responsibilities |
+|---|---|
+| Owner | Complete control of the business |
+| Admin | Manage most business operations and employees |
+| Manager | Manage assigned business operations |
+| Employee | Perform assigned tasks |
+| Viewer | View permitted information without editing |
+
+### Suggested Department Permissions
+
+**Website Manager**
+- View website settings.
+- Edit pages and sections.
+- Update banners and website content.
+- Manage navigation.
+
+**Product Manager**
+- Add products.
+- Update product details.
+- Manage categories.
+- Update inventory.
+
+**Order Manager**
+- View orders.
+- Update order status.
+- Manage order processing.
+
+**Marketing Manager**
+- Manage promotions.
+- Create discount coupons.
+- Update SEO information.
+- Manage marketing campaigns.
+
+**Customer Support**
+- View customer information.
+- View customer orders.
+- Handle customer enquiries.
+
+**Accountant**
+- View sales reports.
+- View revenue.
+- Access invoices and billing information.
+
+---
+
+## 6. Role-Based Access Control (RBAC)
+
+Tandav must implement permission-based authorization on the backend.
+
+Example permission identifiers:
+
+```js
+const permissions = [
+    "dashboard.view",
+    "website.view",
+    "website.edit",
+    "pages.create",
+    "pages.edit",
+    "products.view",
+    "products.create",
+    "products.edit",
+    "products.delete",
+    "orders.view",
+    "orders.update",
+    "customers.view",
+    "marketing.manage",
+    "team.view",
+    "team.invite",
+    "team.manage",
+    "reports.view",
+    "settings.manage"
+];
+```
+
+The backend must verify:
+1. Is the user authenticated?
+2. Does the user belong to this store?
+3. Is the employee account active?
+4. Does the user have the required permission?
+5. Is the requested resource owned by the same store?
+
+Never rely only on hiding frontend buttons to enforce permissions.
+
+---
+
+## 7. MongoDB Database Structure
+
+Recommended collections:
+
+### Users
+
+Stores owner and employee login information.
+
+```js
+{
+    _id: ObjectId,
+    name: "Bikas Gupta",
+    email: "bikas@example.com",
+    password: "hashed_password",
+    createdAt: Date
+}
+```
+
+### StoreMembers
+
+Connects users with individual business websites.
+
+```js
+{
+    _id: ObjectId,
+    storeId: ObjectId,
+    userId: ObjectId,
+    role: "owner",
+    permissions: [],
+    status: "active",
+    invitedBy: null,
+    joinedAt: Date
+}
+```
+
+### Roles
+
+Stores role definitions for a business.
+
+```js
+{
+    _id: ObjectId,
+    storeId: ObjectId,
+    name: "Product Manager",
+    permissions: [
+        "products.view",
+        "products.create",
+        "products.edit"
+    ]
+}
+```
+
+### ActivityLogs
+
+Tracks important employee and owner actions.
+
+```js
+{
+    _id: ObjectId,
+    storeId: ObjectId,
+    userId: ObjectId,
+    action: "PRODUCT_CREATED",
+    description: "New product added",
+    createdAt: Date
+}
+```
+
+Store membership and role data must be validated against the authenticated user on every protected request.
+
+---
+
+## 8. Subscription-Based Employee Limits
+
+Tandav can provide employee account limits depending on the subscription plan.
+
+Example plan structure (final limits can be configured by Tandav Super Admin):
+
+| Plan | Employee Accounts |
+|---|---:|
+| Starter | 1 |
+| Basic | 3 |
+| Professional | 10 |
+| Business | 25 |
+| Enterprise | Custom |
+
+The business owner should be able to upgrade their plan to add more employee accounts.
+
+---
+
+## 9. Security Requirements
+
+- Hash passwords using a secure password hashing algorithm.
+- Use JWT or secure session-based authentication.
+- Enforce store-level data isolation.
+- Enforce backend role and permission checks.
+- Never provide direct MongoDB access to ordinary employees.
+- Validate employee invitations.
+- Allow owners to revoke employee access.
+- Maintain activity logs for sensitive operations.
+- Protect sensitive account and payment settings.
+- Prevent employees from accessing another company's data by modifying IDs in API requests.
+
+---
+
+## 10. Relationship Between Tandav Panels
+
+Tandav contains three major access levels:
+
+### Level 1 – Tandav Super Admin Panel
+Managed by the Tandav platform team.
+
+Responsibilities:
+- Manage registered businesses.
+- Manage subscriptions and payments.
+- Manage templates.
+- Monitor platform usage.
+- Manage platform-level settings.
+
+### Level 2 – Business Owner / Admin Dashboard
+Managed by the person who creates the business website.
+
+Responsibilities:
+- Manage the business website.
+- Manage products, orders and customers.
+- Invite and manage employees.
+- Manage business subscriptions and settings.
+
+### Level 3 – Business Employees
+Invited by the Business Owner.
+
+Responsibilities:
+- Perform assigned business operations.
+- Access only permitted modules.
+- Manage assigned tasks.
+- Cannot access Tandav Super Admin features.
+
+---
+
+## 11. Final Workflow
+
+```text
+Tandav Registration
+        |
+        v
+Create Business Website
+        |
+        v
+Automatically Assign Owner Role
+        |
+        v
+Business Owner Dashboard
+        |
+        v
+Manage Website and Business
+        |
+        v
+Invite Employees
+        |
+        v
+Assign Roles and Permissions
+        |
+        v
+Employees Login to Their Accounts
+        |
+        v
+Access Only Authorized Modules
+```
+
+## 12. Development Priority
+
+Recommended implementation order:
+
+1. Business Owner automatic role assignment.
+2. Business Admin Dashboard UI.
+3. StoreMembers MongoDB model.
+4. Employee invitation system.
+5. Employee login and authentication.
+6. Role-based access control.
+7. Permission management.
+8. Activity logs.
+9. Subscription-based employee limits.
+10. Security testing and tenant isolation.
+
+**Important:** Every business must have at least one owner. The owner should not be removable while the business has no replacement owner.
