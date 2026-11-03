@@ -1,63 +1,69 @@
 //Common_Templates/Products.jsx
 
 import { HiShoppingBag } from "react-icons/hi";
-
-// container-query breakpoints so the editor's Mobile / Tablet / Laptop preview works
-const GRID = {
-    2: "@md:grid-cols-2",
-    3: "@md:grid-cols-2 @2xl:grid-cols-3",
-    4: "@md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4",
-};
+import SmartLink from "../shared/SmartLink";
+import SectionHeader from "../shared/SectionHeader";
+import { gridCols, sectionTheme, spacingClass } from "../shared/sectionStyles";
 
 const TONES = [
-    "from-orange-100 to-amber-50",
+    "from-brand-100 to-amber-50",
     "from-sky-100 to-indigo-50",
     "from-rose-100 to-pink-50",
     "from-emerald-100 to-lime-50",
 ];
+const RATIO = { square: "aspect-square", portrait: "aspect-[3/4]", landscape: "aspect-[4/3]" };
+const CARD = {
+    shadow: "border border-transparent shadow-sm hover:-translate-y-1 hover:shadow-xl",
+    border: "border hover:-translate-y-1",
+    flat: "border border-transparent",
+};
 
-function Products({ sectionTitle, subtitle, columns = 3, items = [] }) {
+function Products({
+    eyebrow, sectionTitle, subtitle, columns = 3, items = [], showButton = true, buttonText,
+    cardStyle = "shadow", imageRatio = "square", emptyText, background = "white", spacing = "normal",
+}) {
+    const t = sectionTheme(background);
+    const buttonCls = t.dark
+        ? "bg-white text-gray-900 hover:bg-brand-500 hover:text-white"
+        : "bg-gray-900 text-white hover:bg-brand-600";
+
     return (
-        <section className="@container bg-white">
-            <div className="mx-auto max-w-6xl px-6 py-14 @xl:py-20">
-                <div className="mx-auto max-w-2xl text-center">
-                    <h2 className="text-2xl font-extrabold tracking-tight text-gray-900 @xl:text-4xl">{sectionTitle}</h2>
-                    {subtitle && <p className="mt-3 text-sm text-gray-600 @xl:text-base">{subtitle}</p>}
-                </div>
+        <section className={`@container ${t.wrap}`}>
+            <div className={`mx-auto max-w-6xl px-6 ${spacingClass(spacing)}`}>
+                <SectionHeader eyebrow={eyebrow} heading={sectionTitle} subtitle={subtitle} theme={t} />
 
                 {items.length === 0 ? (
-                    <p className="mt-10 text-center text-sm text-gray-400">No products yet.</p>
+                    emptyText ? <p className={`mt-10 text-center text-sm ${t.muted}`}>{emptyText}</p> : null
                 ) : (
-                    <div className={`mt-10 grid grid-cols-1 gap-5 ${GRID[columns] || GRID[3]}`}>
+                    <div className={`mt-10 grid gap-5 ${gridCols(columns)}`}>
                         {items.map((product, i) => (
                             <article
                                 key={i}
-                                className="group overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+                                className={`group overflow-hidden rounded-2xl transition ${t.cardBg} ${t.line} ${CARD[cardStyle] || CARD.shadow}`}
                             >
-                                <div className="relative aspect-square overflow-hidden bg-gray-100">
+                                <div className={`relative overflow-hidden bg-gray-100 ${RATIO[imageRatio] || RATIO.square}`}>
                                     {product.image ? (
-                                        <img
-                                            src={product.image}
-                                            alt={product.name}
-                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                        />
+                                        <img src={product.image} alt={product.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                                     ) : (
                                         <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${TONES[i % TONES.length]}`}>
-                                            <HiShoppingBag className="h-12 w-12 text-gray-400 transition group-hover:text-orange-500" />
+                                            <HiShoppingBag className="h-12 w-12 text-gray-400 transition group-hover:text-brand-500" />
                                         </div>
+                                    )}
+                                    {product.badge && (
+                                        <span className="absolute left-3 top-3 rounded-full bg-brand-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">{product.badge}</span>
                                     )}
                                 </div>
 
                                 <div className="p-4">
-                                    {product.category && (
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-orange-600">{product.category}</p>
-                                    )}
-                                    <h3 className="mt-1 text-sm font-bold text-gray-900 @xl:text-base">{product.name}</h3>
-                                    <div className="mt-3 flex items-center justify-between">
-                                        <span className="text-base font-extrabold text-gray-900">{product.price}</span>
-                                        <button className="rounded-full bg-gray-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-orange-600 cursor-pointer">
-                                            Add to cart
-                                        </button>
+                                    {product.category && <p className="text-[10px] font-bold uppercase tracking-widest text-brand-600">{product.category}</p>}
+                                    <h3 className={`mt-1 text-sm font-bold @xl:text-base ${t.heading}`}>{product.name}</h3>
+                                    <div className="mt-3 flex items-center justify-between gap-2">
+                                        <span className={`text-base font-extrabold ${t.heading}`}>{product.price}</span>
+                                        {showButton && buttonText && (
+                                            <SmartLink href={product.link} className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${buttonCls}`}>
+                                                {buttonText}
+                                            </SmartLink>
+                                        )}
                                     </div>
                                 </div>
                             </article>

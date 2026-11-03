@@ -1,3 +1,5 @@
+//Common_Templates/Hero/HeroSection.jsx
+
 import Banner from "./Banner";
 import Centered from "./Centered";
 import Split from "./Split";
@@ -8,6 +10,7 @@ import Portfolio from "./Portfolio";
 import Ecommerce from "./Ecommerce";
 import Slider from "./Slider";
 
+// keys must match the layout ids in src/Editor/heroConfig.js
 const HERO_VARIANTS = {
     banner: Banner,
     centered: Centered,

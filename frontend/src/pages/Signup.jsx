@@ -1,105 +1,449 @@
-//pages/Signup.jsx
 
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import {
+    Link,
+    Navigate,
+    useNavigate,
+} from "react-router-dom";
+
+import {
+    apiFetch,
+    getToken,
+    saveSession,
+} from "../utils/api";
 
 function Signup() {
-  const [name, setName] = useState("");
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const navigate = useNavigate();
+    const [form, setForm] = useState({
+        name: "",
+        username: "",
+        email: "",
+        password: "",
+    });
 
-  const handleSignup = async (e) => {
-    e.preventDefault();
-    setError("");
+    const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState("");
+    const [busy, setBusy] = useState(false);
 
-    try {
-      const response = await fetch("http://localhost:5000/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, username, email, password }),
-      });
-      const data = await response.json();
+    const navigate = useNavigate();
 
-      if (response.ok && data.success) {
-        // Redirect user to login page after successful registration
-        navigate("/login");
-      } else {
-        setError(data.message || "Signup failed");
-      }
-    } catch (err) {
-      setError("Server connection error. Is the backend running?");
+    // Redirect if already logged in
+    if (getToken()) {
+        return <Navigate to="/dashboard" replace />;
     }
-  };
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-xl">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Create Tandav Store</h2>
-        <p className="text-xs text-gray-500 mb-6">Register to launch your custom multi-tenant storefront</p>
+    // Update form fields
+    const update = (key) => (e) => {
+        setForm((prev) => ({
+            ...prev,
+            [key]: e.target.value,
+        }));
+    };
 
-        {error && <div className="mb-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">{error}</div>}
+    // Signup API
+    const handleSignup = async (e) => {
+        e.preventDefault();
 
-        <form onSubmit={handleSignup} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Full Name</label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-orange-500 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Username</label>
-            <input
-              type="text"
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-orange-500 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email Address</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-orange-500 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1.5">Password</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-orange-500 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="w-full rounded-full bg-orange-600 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-orange-700 transition cursor-pointer"
-          >
-            Create Store & Register
-          </button>
-        </form>
+        setError("");
+        setBusy(true);
 
-        <p className="mt-4 text-center text-xs text-gray-500">
-          Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-orange-600 hover:underline">
-            Log in
-          </Link>
-        </p>
-      </div>
-    </div>
-  );
+        try {
+            const data = await apiFetch("/auth/signup", {
+                method: "POST",
+                body: form,
+                auth: false,
+            });
+
+            saveSession(data.token, data.user);
+
+            navigate("/dashboard", {
+                replace: true,
+            });
+
+        } catch (err) {
+            setError(err.message || "Signup failed");
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const highlights = [
+        "No Coding Required",
+        "Fully Customizable",
+        "Secure & Reliable",
+    ];
+
+    const inputClass =
+        "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-orange-600/10";
+
+    return (
+        <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white font-sans antialiased text-slate-800">
+
+            {/* LEFT SIDE - BRAND PANEL */}
+
+            <div className="relative hidden lg:flex lg:col-span-5 flex-col justify-between overflow-hidden bg-slate-900 px-10 xl:px-12 py-10 text-white">
+
+                {/* Background Effects */}
+
+                <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-orange-600/25 blur-3xl"></div>
+
+                <div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-orange-600/10 blur-3xl"></div>
+
+                {/* Logo */}
+
+                <Link
+                    to="/"
+                    className="relative flex items-center gap-2.5 no-underline"
+                >
+                    <img
+                        src="/logo.png"
+                        alt="Tandav Logo"
+                        className="h-9 w-auto object-contain brightness-0 invert"
+                    />
+
+                    <span className="font-bold text-lg tracking-tight text-white">
+                        Tandav
+                    </span>
+                </Link>
+
+                {/* Brand Content */}
+
+                <div className="relative">
+
+                    <span className="inline-flex items-center gap-2 rounded-full bg-orange-100 text-orange-700 px-4 py-1.5 text-xs font-semibold">
+                        ⚡ Start Building Your Online Presence
+                    </span>
+
+                    <h1 className="mt-6 text-4xl xl:text-5xl font-extrabold leading-[1.1] tracking-tight">
+                        Turn Your Ideas.
+                        <br />
+                        Into Websites.
+                        <br />
+
+                        <span className="text-orange-500">
+                            Grow Your Business.
+                        </span>
+                    </h1>
+
+                    <p className="mt-5 max-w-sm text-sm leading-relaxed text-slate-300">
+                        Create your Tandav account and start building
+                        your professional business website. Choose
+                        beautiful templates, customize everything
+                        and grow your business online.
+                    </p>
+
+                    {/* Highlights */}
+
+                    <ul className="mt-8 space-y-4">
+
+                        {highlights.map((item) => (
+                            <li
+                                key={item}
+                                className="flex items-center gap-3 text-sm text-slate-200"
+                            >
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-600/20 text-orange-500">
+
+                                    <svg
+                                        viewBox="0 0 20 20"
+                                        fill="currentColor"
+                                        className="h-3.5 w-3.5"
+                                    >
+                                        <path
+                                            fillRule="evenodd"
+                                            d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 011.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
+                                            clipRule="evenodd"
+                                        />
+                                    </svg>
+
+                                </span>
+
+                                {item}
+                            </li>
+                        ))}
+
+                    </ul>
+
+                </div>
+
+                {/* Footer */}
+
+                <div className="relative text-xs text-slate-500">
+                    © {new Date().getFullYear()} Tandav Inc. All rights reserved.
+                </div>
+
+            </div>
+
+            {/* RIGHT SIDE - SIGNUP FORM */}
+
+            <div className="lg:col-span-7 flex min-h-screen items-center justify-center px-5 py-8 sm:px-8 bg-gradient-to-b from-orange-50/50 to-white">
+
+                <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-9">
+
+                    {/* Mobile Logo */}
+
+                    <Link
+                        to="/"
+                        className="mb-6 flex items-center gap-2.5 lg:hidden"
+                    >
+                        <img
+                            src="/logo.png"
+                            alt="Tandav Logo"
+                            className="h-8 w-auto object-contain"
+                        />
+
+                        <span className="font-bold text-lg tracking-tight text-orange-600">
+                            Tandav
+                        </span>
+                    </Link>
+
+                    {/* Heading */}
+
+                    <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
+                        Create your account
+                    </h2>
+
+                    <p className="mt-2 text-sm text-slate-500">
+                        Join Tandav and start building your website today.
+                    </p>
+
+                    {/* Error Message */}
+
+                    {error && (
+                        <div
+                            role="alert"
+                            className="mt-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600"
+                        >
+                            {error}
+                        </div>
+                    )}
+
+                    {/* Signup Form */}
+
+                    <form
+                        onSubmit={handleSignup}
+                        className="mt-7 space-y-4"
+                    >
+
+                        {/* Full Name */}
+
+                        <div>
+
+                            <label
+                                htmlFor="name"
+                                className="mb-1.5 block text-sm font-semibold text-slate-900"
+                            >
+                                Full Name
+                            </label>
+
+                            <input
+                                id="name"
+                                type="text"
+                                required
+                                autoComplete="name"
+                                placeholder="Enter your full name"
+                                value={form.name}
+                                onChange={update("name")}
+                                className={inputClass}
+                            />
+
+                        </div>
+
+                        {/* Username */}
+
+                        <div>
+
+                            <label
+                                htmlFor="username"
+                                className="mb-1.5 block text-sm font-semibold text-slate-900"
+                            >
+                                Username
+                            </label>
+
+                            <input
+                                id="username"
+                                type="text"
+                                required
+                                autoComplete="username"
+                                minLength={3}
+                                maxLength={30}
+                                pattern="[A-Za-z0-9_]+"
+                                placeholder="Choose a username"
+                                value={form.username}
+                                onChange={update("username")}
+                                className={inputClass}
+                            />
+
+                            <p className="mt-1.5 text-xs text-slate-400">
+                                3-30 characters: letters, numbers and underscores.
+                            </p>
+
+                        </div>
+
+                        {/* Email */}
+
+                        <div>
+
+                            <label
+                                htmlFor="email"
+                                className="mb-1.5 block text-sm font-semibold text-slate-900"
+                            >
+                                Email Address
+                            </label>
+
+                            <input
+                                id="email"
+                                type="email"
+                                required
+                                autoComplete="email"
+                                placeholder="name@example.com"
+                                value={form.email}
+                                onChange={update("email")}
+                                className={inputClass}
+                            />
+
+                        </div>
+
+                        {/* Password */}
+
+                        <div>
+
+                            <label
+                                htmlFor="password"
+                                className="mb-1.5 block text-sm font-semibold text-slate-900"
+                            >
+                                Password
+                            </label>
+
+                            <div className="relative">
+
+                                <input
+                                    id="password"
+                                    type={showPassword ? "text" : "password"}
+                                    required
+                                    minLength={6}
+                                    autoComplete="new-password"
+                                    placeholder="Create a password"
+                                    value={form.password}
+                                    onChange={update("password")}
+                                    className={`${inputClass} pr-12`}
+                                />
+
+                                {/* Show / Hide Password */}
+
+                                <button
+                                    type="button"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                                >
+
+                                    {showPassword ? (
+
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth={1.5}
+                                            stroke="currentColor"
+                                            className="h-5 w-5"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"
+                                            />
+                                        </svg>
+
+                                    ) : (
+
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            strokeWidth={1.5}
+                                            stroke="currentColor"
+                                            className="h-5 w-5"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                                            />
+
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                            />
+                                        </svg>
+
+                                    )}
+
+                                </button>
+
+                            </div>
+
+                            <p className="mt-1.5 text-xs text-slate-400">
+                                Password must contain at least 6 characters.
+                            </p>
+
+                        </div>
+
+                        {/* Signup Button */}
+
+                        <button
+                            type="submit"
+                            disabled={busy}
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-600/30 transition hover:bg-orange-700 focus:outline-none focus:ring-4 focus:ring-orange-600/25 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+
+                            {busy && (
+                                <svg
+                                    className="h-4 w-4 animate-spin"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                >
+                                    <circle
+                                        cx="12"
+                                        cy="12"
+                                        r="10"
+                                        stroke="currentColor"
+                                        strokeWidth="4"
+                                        className="opacity-25"
+                                    />
+
+                                    <path
+                                        fill="currentColor"
+                                        className="opacity-75"
+                                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                                    />
+                                </svg>
+                            )}
+
+                            {busy ? "Creating account..." : "Create Account"}
+
+                        </button>
+
+                    </form>
+
+                    {/* Login Link */}
+
+                    <p className="mt-6 text-center text-sm text-slate-500">
+                        Already have an account?{" "}
+
+                        <Link
+                            to="/login"
+                            className="font-bold text-orange-600 hover:text-orange-500 hover:underline"
+                        >
+                            Log In
+                        </Link>
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+    );
 }
 
 export default Signup;

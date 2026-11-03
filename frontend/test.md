@@ -8,48 +8,41 @@ Frontend file structures
 |
 |_______Editor
 |        |__ TemplateEditor.jsx
-|        |__ AboutPanel.jsx
-|        |__ FooterPanel.jsx
-|        |__ heroConfig.js
-|        |__ HeroPanel.jsx
-|        |__ navbarConfig.js
-|        |__ NavbarPanel.jsx
-|        |__ panelControls.jsx
-|        |__ ProductsPanel.jsx
-|        |__ sectionsConfig.js
-|        |__ TestimonialsPanel.jsx
-|        |__ WebsitePreview.jsx
-|
-|_______ Pages
-|           |__ Login.jsx
-|           |__ Signup.jsx
-|
 |
 |_______Templates
 |        |_ assests - Contains Medias
-|        |_ Common_Templates
+|         |_ Common_Templates
 |            |_____ Hero
-|            |       |_ Banner.jsx
-|            |       |_ Centered.jsx
-|            |       |_ Split.jsx
-|            |       |_ Gradient.jsx
-|            |       |_ Video.jsx
-|            |       |_ ProductShowCase.jsx
-|            |       |_ Portfolio.jsx
-|            |       |_ Ecommerce.jsx
-|            |       |_ HeroSection.jsx
-|            |       |_ Slider.jsx
+|            |     |_ Banner.jsx
+|            |     |_ Centered.jsx
+|            |     |_ Split.jsx
+|            |     |_ Gradient.jsx
+|            |     |_ Video.jsx
+|            |     |_ ProductShowCase.jsx
+|            |     |_ Portfolio.jsx
+|            |     |_ Ecommerce.jsx
+|            |     |_ HeroSection.jsx
 |            |
 |            |_____ Navbar.jsx
 |            |_____ Products.jsx
-|            |_____ About.jsx
-|            |_____ Footer.jsx
-|            |_____ Testimonials.jsx
 |  
 |_______ App.jsx
 |_______ main.jsx
 
 */
+
+
+<!-- ----------------------------------------------------------------------------------
+|Component	    | Editable elements                                              |
+----------------------------------------------------------------------------------
+|Navbar	        | Logo, logo image, links, background, colors, alignment, buttons|
+|Hero	        | Background image, title, subtitle, button, height, overlay     | 
+|Products	    | Section title, product cards, images, prices, grid columns     |
+|About	        | Heading, description, image, layout                            |
+|Testimonials	| Heading, customer name, reviews, ratings                       |
+|Footer	        | Logo, description, links, social media, background             |
+---------------------------------------------------------------------------------- -->
+
 
 
 

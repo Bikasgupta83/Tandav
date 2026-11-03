@@ -1,27 +1,28 @@
-//routes/configRoutes.js
+// routes/configRoutes.js
 
 const express = require("express");
-const router = express.Router();
-
 const {
   getAllStores,
   getConfig,
   createStore,
   updateConfig,
+  deleteStore,
+  duplicateStore,
+  publishStore,
 } = require("../controllers/configController");
-
 const { verifyToken } = require("../middleware/authMiddleware");
 
-// Get all stores for logged-in user
-router.get("/all", verifyToken, getAllStores);
+const router = express.Router();
 
-// Get a single store configuration
-router.get("/", verifyToken, getConfig);
+router.use(verifyToken); // every store route needs a logged-in user
 
-// Create a new store
-router.post("/create", verifyToken, createStore);
+router.get("/all", getAllStores); // list (add ?summary=1 for the dashboard)
+router.get("/", getConfig); // one store: ?storeId=
+router.post("/create", createStore); // new store (optionally from a starter template)
+router.put("/", updateConfig); // auto-save: ?storeId=
 
-// Update store configuration (auto-saves navLinks, styling, etc.)
-router.put("/", verifyToken, updateConfig);
+router.delete("/:id", deleteStore);
+router.post("/:id/duplicate", duplicateStore);
+router.patch("/:id/publish", publishStore);
 
 module.exports = router;

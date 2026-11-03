@@ -1,92 +1,107 @@
-# Tandav – Design System & Color Palette
+# Tandav - multi-tenant storefront builder
 
-Tandav follows a clean, modern, and professional SaaS design system. The color palette is designed to maintain visual consistency, accessibility, and a seamless user experience across the Landing Page, User Dashboard, Template Editor, and Super Admin Panel.
+Users sign up, build their own storefront in a visual editor, and publish it at `/s/<their-address>`.
+Every user only ever sees and edits their own stores.
 
-## 1. Primary & Brand Identity
+```
+backend/    Node + Express + MongoDB (Mongoose) API
+frontend/   React + Vite + Tailwind CSS v4 (editor, dashboard, public storefront)
+```
 
-| Color Name | Tailwind Class | HEX Code | Usage |
-|---|---|---|---|
-| Primary Orange | `orange-600` | `#EA580C` | Primary CTA buttons, Publish, Create Page, brand highlights |
-| Hover Orange | `orange-700` | `#C2410C` | Button hover effects and active link interactions |
-| White | `white` | `#FFFFFF` | Cards, editor surfaces, navbar, sidebar |
-| Gray Background | `gray-50` | `#F9FAFB` | Dashboard background, editor workspace, preview canvas |
+## Run it
 
-## 2. Typography & Structure
+**1. Backend** (needs a MongoDB database, e.g. a free Atlas cluster)
 
-| Color Name | Tailwind Class | HEX Code | Usage |
-|---|---|---|---|
-| Primary Text | `neutral-900` | `#171717` | Main headings and important text |
-| Pure Black | `black` | `#000000` | Strong text emphasis |
-| Secondary Text | `gray-700` | `#374151` | Body text and descriptions |
-| Border Light | `gray-200` | `#E5E7EB` | Card borders, dividers, input outlines |
-| Border Medium | `gray-300` | `#D1D5DB` | Panel separators and stronger outlines |
-| Muted Text | `gray-400` | `#9CA3AF` | Placeholder text and inactive icons |
-| Metadata | `gray-500` | `#6B7280` | Page paths, helper text, secondary information |
+```bash
+cd backend
+npm install
+cp .env.example .env        # then fill in MONGO_URI and JWT_SECRET
+npm run dev                 # http://localhost:5000
+npm test                    # 20 API checks, no database needed
+```
 
-## 3. Interactive States & Feedback
+Generate a JWT secret: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
 
-| Color Name | Tailwind Class | HEX Code | Usage |
-|---|---|---|---|
-| Active Background | `orange-50` | `#FFF7ED` | Selected sidebar items and active tabs |
-| Active Border | `orange-200` | `#FED7AA` | Selected elements and active navigation borders |
-| Success | `emerald-500` | `#10B981` | Saved status, success messages, confirmation indicators |
-| Success Text | `emerald-600` | `#059669` | Success labels and confirmation text |
-| Hover | `orange-700` | `#C2410C` | Interactive hover states |
+**2. Frontend**
 
-## 4. Component-wise Color Usage
+```bash
+cd frontend
+npm install
+npm run dev                 # http://localhost:5173
+```
 
-| Component | Recommended Color |
+Only if your API is not on `http://localhost:5000`: copy `frontend/.env.example` to `.env` and set `VITE_API_URL`.
+
+## What you can do
+
+| Area | Features |
 |---|---|
-| Navbar | White |
-| Sidebar | White |
-| Dashboard Background | Gray 50 |
-| Primary Buttons | Orange 600 |
-| Button Hover | Orange 700 |
-| Active Sidebar Item | Orange 50 |
-| Active Navigation Text | Orange 700 |
-| Cards & Containers | White |
-| Card Borders | Gray 200 |
-| Headings | Neutral 900 |
-| Body Text | Gray 700 |
-| Placeholder Text | Gray 400 |
-| Success Indicators | Emerald 500 |
+| Accounts | Sign up / log in (JWT), protected pages, rate-limited auth |
+| Dashboard `/dashboard` | List stores, create from a starter template, duplicate, delete, open live site |
+| Editor `/editor/:id` | Live preview (mobile / tablet / laptop), click a section in the preview to edit it, drag to reorder, hide sections, undo / redo (Ctrl+Z / Ctrl+Y), auto-save, Ctrl+S |
+| Sections | Navbar, Hero (9 layouts), Products, About, Reviews, Footer + add-your-own: Call to action, FAQ, Features, Image gallery, Pricing, Text block |
+| Theme | Brand color (10 palettes), font, page background - applied everywhere at once |
+| Media | Upload images (PNG/JPG/GIF/WebP, 5 MB) or paste a URL; "My uploads" library |
+| Publishing | Choose an address, publish / unpublish, copy link; public page `/s/<address>` with SEO title, description, icon and share image |
 
-## 5. Color Palette Preview
+### Every element is editable
 
-| Color | Preview | HEX |
-|---|---|---|
-| Primary Orange | 🟠 | `#EA580C` |
-| Hover Orange | 🟠 | `#C2410C` |
-| White | ⚪ | `#FFFFFF` |
-| Gray Background | ◻️ | `#F9FAFB` |
-| Primary Text | ⬛ | `#171717` |
-| Secondary Text | ◾ | `#374151` |
-| Border | ◽ | `#E5E7EB` |
-| Active Background | 🟠 | `#FFF7ED` |
-| Success | 🟢 | `#10B981` |
+All text, links, buttons, images, lists and options of every section are controlled from the sidebar.
+Hero layouts also have **height**, **text alignment**, **background image** and **overlay strength**.
 
-## 6. Design Guidelines
+## Project map
 
-1. **Orange represents action:** Use orange for primary buttons, active navigation, selected tools, and important brand highlights.
-2. **Maintain clean surfaces:** Use white and gray-50 for dashboards, editor workspaces, cards, and preview areas.
-3. **Consistent typography:** Use neutral-900 for headings and gray-700 for body text.
-4. **Subtle interactions:** Use orange-50 for active backgrounds and orange-200 for selected borders.
-5. **Clear feedback:** Use emerald-500 for saved indicators and successful operations.
-6. **Avoid excessive colors:** Keep orange as an accent rather than using it across every component.
+```
+frontend/src
+  Editor/
+    TemplateEditor.jsx      the builder screen (sidebar + preview + top bar)
+    *Panel.jsx              one sidebar panel per section (Hero, Navbar, Products, ...)
+    panelControls.jsx       <SchemaForm>: renders inputs from a list of field definitions
+    heroConfig.js, sectionsConfig.js, navbarConfig.js, customSectionsConfig.js, siteConfig.js
+                            defaults + field definitions  <- the single source of truth
+    storeConfig.js          converts between the saved document and the editor's `config`
+    starterTemplates.js     "start from a template" choices
+  Templates/
+    Storefront.jsx          renders a whole page from `config` (editor preview AND public site)
+    Common_Templates/       Navbar, Hero/*, Products, About, Testimonials, Footer, Custom/*
+    shared/                 SmartLink (safe links), section styles, icons
+  pages/                    Login, Signup, Dashboard, PublicStore, NotFound
+  utils/                    api.js, theme.js, useHistoryState.js
 
-## 7. Application Across Tandav
+backend
+  app.js / server.js        Express app / start-up (env checks, MongoDB, listen)
+  models/StoreConfig.js     one document per storefront (section settings stored as JSON)
+  controllers/              auth, config (stores), public, upload
+  utils/sanitize.js         cleans everything the editor sends before it is stored
+  tests/                    `npm test`
+```
 
-| Application | Design Approach |
-|---|---|
-| Landing Page | Brand-focused design with orange highlights and prominent CTAs |
-| User Dashboard | Clean layout with white cards and subtle gray backgrounds |
-| Template Editor | Minimal interface with orange active states and neutral workspace |
-| Super Admin Panel | Professional, data-focused interface with restrained orange accents |
+## Make a new element editable (3 steps)
 
----
+1. Read the new prop in the template component, e.g. `function Banner({ promoText }) { ... }`.
+2. Give it a default in the section's config (`HERO_BASE`, `PRODUCTS_DEFAULTS`, ...).
+3. Describe the input in the matching field list (`HERO_FIELDS`, `PRODUCTS_FIELDS`, ...).
+   `<SchemaForm>` draws the input, the live preview updates, and saving works with **no backend change**
+   because section settings are stored as free-form JSON (and sanitised by `backend/utils/sanitize.js`).
 
-### Design Philosophy
+Field types: `text`, `url`, `textarea`, `select`, `number`, `range`, `toggle`, `swatches`, `image`, `list`.
 
-**"Orange represents action. White represents clarity. Gray represents structure."**
+## Security notes
 
-Tandav aims to deliver a consistent, modern, and premium SaaS experience across all its interfaces.
+- **Rotate your credentials.** The `.env` and `.env.example` in the zip you shared contained real database
+  and mail passwords. Change the MongoDB password, the JWT secret and the Gmail app password, and never commit `.env`.
+  The new `.env.example` only has placeholders.
+- Stores are always queried with the logged-in user's id, so tenants are isolated.
+- Everything saved is sanitised: Mongo operator keys are stripped, sizes are capped, `javascript:` links are removed,
+  and links are checked again when rendered. Uploads are verified by file signature (SVG is not accepted).
+- The old plain-text `storePassword` field was removed.
+- Uploaded files live in `backend/uploads` (git-ignored). On hosts with a temporary disk (Heroku, some containers) use a
+  persistent volume or move uploads to S3 / Cloudinary.
+- In production set `CLIENT_URL` (allowed website origin), `PUBLIC_URL` (this API's public address) and `TRUST_PROXY=1`
+  when behind a proxy.
+
+## Good to know
+
+- The storefront has no customer accounts or checkout yet: the navbar's Login / Sign-up buttons and product buttons are
+  ordinary links you set in the editor (for example a WhatsApp or payment link).
+- Published stores update automatically as you edit (the public page reads the same saved document).

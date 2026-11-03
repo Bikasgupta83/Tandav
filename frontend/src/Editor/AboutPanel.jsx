@@ -1,9 +1,9 @@
 //Editor/AboutPanel.jsx
 //   Step 1 - choose the layout (image left / image right / centered)
-//   Step 2 - heading, description, image
+//   Step 2 - heading, text, image, check-list, numbers and button
 
-import { ABOUT_DEFAULTS } from "./sectionsConfig";
-import { StepHeader, OptionCard, CustomizeCard, GroupTitle, TextField, TextArea, ImageInput, ResetButton } from "./panelControls";
+import { ABOUT_DEFAULTS, ABOUT_FIELDS } from "./sectionsConfig";
+import { CustomizeCard, OptionCard, ResetButton, SchemaForm, StepHeader } from "./panelControls";
 
 const LAYOUTS = [
     { value: "image-left", label: "Image left", desc: "Text on the right", tone: "from-orange-300 to-amber-100" },
@@ -12,31 +12,25 @@ const LAYOUTS = [
 ];
 
 function Sketch({ layout }) {
-    const line = "bg-gray-600/50";
-    const faint = "bg-gray-600/30";
-    const box = "bg-gray-600/30";
-
     const lines = (align = "items-start") => (
-        <div className={`flex flex-1 flex-col gap-1 ${align}`}>
-            <span className={`block h-1.5 w-10 rounded-full ${line}`} />
-            <span className={`block h-1 w-12 rounded-full ${faint}`} />
-            <span className={`block h-1 w-9 rounded-full ${faint}`} />
+        <div className={`flex min-w-0 flex-1 flex-col gap-1 ${align}`}>
+            <span className="block h-1.5 w-10 rounded-full bg-gray-600/50" />
+            <span className="block h-1 w-12 rounded-full bg-gray-600/30" />
+            <span className="block h-1 w-9 rounded-full bg-gray-600/30" />
         </div>
     );
-
-    if (layout === "centered") {
+    if (layout === "centered")
         return (
             <div className="flex h-full flex-col items-center gap-1.5 px-3 pt-3">
-                <span className={`block h-7 w-full rounded-md ${box}`} />
+                <span className="block h-7 w-full rounded-md bg-gray-600/30" />
                 {lines("items-center")}
             </div>
         );
-    }
     return (
         <div className="flex h-full items-start gap-2 px-3 pt-4">
-            {layout === "image-left" && <span className={`block h-10 w-1/2 rounded-md ${box}`} />}
+            {layout === "image-left" && <span className="block h-10 w-1/2 rounded-md bg-gray-600/30" />}
             {lines()}
-            {layout === "image-right" && <span className={`block h-10 w-1/2 rounded-md ${box}`} />}
+            {layout === "image-right" && <span className="block h-10 w-1/2 rounded-md bg-gray-600/30" />}
         </div>
     );
 }
@@ -57,17 +51,8 @@ function AboutPanel({ cfg, setCfg }) {
                 </div>
             </section>
 
-            <CustomizeCard label="About" visible={cfg.visible} onVisibleChange={(v) => set({ visible: v })}>
-                <div className="space-y-3">
-                    <GroupTitle>Text</GroupTitle>
-                    <TextField label="Heading" value={cfg.heading} onChange={(v) => set({ heading: v })} />
-                    <TextArea label="Description" rows={6} value={cfg.description} onChange={(v) => set({ description: v })} />
-                </div>
-                <div className="space-y-3">
-                    <GroupTitle>Media</GroupTitle>
-                    <ImageInput label="Image URL" value={cfg.image} onChange={(v) => set({ image: v })} />
-                    <p className="text-[10px] text-gray-400">Leave empty to show a placeholder.</p>
-                </div>
+            <CustomizeCard label="About" visible={cfg.visible !== false} onVisibleChange={(v) => set({ visible: v })}>
+                <SchemaForm fields={ABOUT_FIELDS} values={cfg} onChange={(k, v) => set({ [k]: v })} />
                 <ResetButton onClick={() => setCfg({ ...ABOUT_DEFAULTS })}>Reset about to defaults</ResetButton>
             </CustomizeCard>
         </div>

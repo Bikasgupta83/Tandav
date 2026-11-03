@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import {
-    NAVBAR_DEFAULTS, NAVBAR_PRESETS, COLOR_OPTIONS, BG_OPTIONS, TEXT_COLOR_OPTIONS,
+    NAVBAR_DEFAULTS, NAVBAR_FIELDS, NAVBAR_PRESETS, COLOR_OPTIONS, BG_OPTIONS, TEXT_COLOR_OPTIONS,
     POSITION_OPTIONS, PADDING_OPTIONS, MARGIN_OPTIONS, RADIUS_OPTIONS, BORDER_STYLE_OPTIONS,
 } from "./navbarConfig";
+import { ImageField, SchemaForm } from "./panelControls";
 
-const inputCls = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 focus:border-orange-500 focus:outline-none";
+const inputCls =
+    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 focus:border-orange-500 focus:outline-none";
 
-
+// =====================================================================
+// Small shared controls
+// =====================================================================
 
 const swatchColorMap = {
+    brand: "bg-orange-500", "bg-brand-600": "bg-orange-600",
     white: "bg-white border border-gray-300", black: "bg-black",
     transparent: "bg-gray-100 border border-dashed border-gray-400",
     gray: "bg-gray-500", orange: "bg-orange-500", red: "bg-red-500", blue: "bg-blue-500", green: "bg-green-500",
@@ -311,14 +316,14 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
                 <p className="mt-2 text-[10px] text-gray-400">A style is a starting point. You can fine-tune everything below.</p>
             </section>
 
-            {/* STEP 2 - Updated with neutral styling */}
-            <section className="rounded-xl border border-gray-200 bg-white shadow-xs">
-                <div className="flex items-center justify-between rounded-t-xl border-b border-gray-100 bg-gray-50 px-4 py-3">
+            {/* STEP 2 */}
+            <section className="rounded-xl border border-orange-200 bg-white shadow-xs">
+                <div className="flex items-center justify-between rounded-t-xl border-b border-orange-100 bg-orange-50 px-4 py-3">
                     <div className="flex items-center gap-2">
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gray-700 text-[10px] font-bold text-white">2</span>
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-orange-600 text-[10px] font-bold text-white">2</span>
                         <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">Customize</h3>
                     </div>
-                    <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-bold text-gray-700 border border-gray-200">
+                    <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
                         {activePreset ? activePreset.label : "Custom"}
                     </span>
                 </div>
@@ -337,21 +342,8 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
                     <Group title="Brand & Logo" isOpen={openGroup === "brand"} onToggle={() => toggleGroup("brand")}>
                         <TextField label="Logo name" {...bind("logoName")} />
                         <CustomDropdown label="Logo name color" options={COLOR_OPTIONS} showColorSwatch {...bind("logoColor")} />
-                        <div>
-                            <label className="mb-1.5 block text-xs font-semibold text-gray-600">Logo image URL</label>
-                            <div className="flex items-center gap-2">
-                                <input type="text" value={navbar.logoImg || ""} onChange={(e) => set({ logoImg: e.target.value })} className={inputCls} />
-                                {navbar.logoImg && (
-                                    <img
-                                        key={navbar.logoImg}
-                                        src={navbar.logoImg}
-                                        alt=""
-                                        onError={(e) => (e.currentTarget.style.display = "none")}
-                                        className="h-8 w-8 shrink-0 rounded-md border border-gray-200 object-contain"
-                                    />
-                                )}
-                            </div>
-                        </div>
+                        <ImageField label="Logo image" {...bind("logoImg")} />
+                        <SchemaForm fields={NAVBAR_FIELDS.brand} values={navbar} onChange={(k, v) => set({ [k]: v })} />
                     </Group>
 
                     {/* Layout */}
@@ -370,6 +362,7 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
                             </div>
                         )}
                         <Toggle label="Frosted glass" hint="Blurred, semi-transparent background" checked={navbar.isGlassmorphic} onChange={(v) => set({ isGlassmorphic: v })} />
+                        <SchemaForm fields={NAVBAR_FIELDS.layout} values={navbar} onChange={(k, v) => set({ [k]: v })} />
                     </Group>
 
                     {/* Colors */}
@@ -393,6 +386,7 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
                         <Toggle label="Quick search" checked={navbar.enableSearch} onChange={(v) => set({ enableSearch: v })} />
                         <Toggle label="Shopping cart" checked={navbar.enableCartBadge} onChange={(v) => set({ enableCartBadge: v })} />
                         <Toggle label="Dark / light mode icon" checked={navbar.showThemeToggle} onChange={(v) => set({ showThemeToggle: v })} />
+                        <SchemaForm fields={NAVBAR_FIELDS.tools} values={navbar} onChange={(k, v) => set({ [k]: v })} />
                     </Group>
 
                     {/* Announcement */}
@@ -402,6 +396,7 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
                             <div className="space-y-3">
                                 <TextField label="Text" {...bind("announcementText")} />
                                 <TextField label="Link URL (optional)" placeholder="https://..." {...bind("announcementLink")} />
+                                <SchemaForm fields={NAVBAR_FIELDS.announce} values={navbar} onChange={(k, v) => set({ [k]: v })} />
                                 <CustomDropdown label="Background color" options={BG_OPTIONS} showColorSwatch {...bind("announcementBgColor")} />
                                 <CustomDropdown label="Text color" options={TEXT_COLOR_OPTIONS} showColorSwatch {...bind("announcementTextColor")} />
                             </div>
@@ -410,25 +405,32 @@ function NavbarPanel({ navbar, setNavbar, isLoggedIn, setIsLoggedIn }) {
 
                     {/* Buttons */}
                     <Group title="Login & Sign Up Buttons" isOpen={openGroup === "buttons"} onToggle={() => toggleGroup("buttons")}>
+                        <SchemaForm fields={NAVBAR_FIELDS.buttons} values={navbar} onChange={(k, v) => set({ [k]: v })} />
                         {isLoggedIn ? (
                             <p className="rounded-lg bg-orange-50 p-3 text-[11px] text-orange-800">
                                 These buttons are hidden while previewing a logged-in user. Turn that off above to see them.
                             </p>
                         ) : (
                             <>
-                                <p className="border-b border-gray-100 pb-1 text-[10px] font-bold uppercase tracking-widest text-orange-600">Login</p>
+                                <p className="border-b border-gray-100 pb-1 text-[10px] font-bold uppercase tracking-widest text-orange-600">Login look</p>
                                 <CustomDropdown label="Rounding" options={RADIUS_OPTIONS} {...bind("loginRadius")} />
                                 <CustomDropdown label="Background" options={COLOR_OPTIONS} showColorSwatch {...bind("loginBackgroundColor")} />
                                 <CustomDropdown label="Text" options={COLOR_OPTIONS} showColorSwatch {...bind("loginColor")} />
                                 <CustomDropdown label="Hover background" options={COLOR_OPTIONS} showColorSwatch {...bind("loginHoverBackgroundColor")} />
 
-                                <p className="border-b border-gray-100 pb-1 pt-2 text-[10px] font-bold uppercase tracking-widest text-orange-600">Sign Up</p>
+                                <p className="border-b border-gray-100 pb-1 pt-2 text-[10px] font-bold uppercase tracking-widest text-orange-600">Sign-up look</p>
                                 <CustomDropdown label="Rounding" options={RADIUS_OPTIONS} {...bind("signupRadius")} />
                                 <CustomDropdown label="Background" options={COLOR_OPTIONS} showColorSwatch {...bind("signUpBackgroundColor")} />
                                 <CustomDropdown label="Text" options={COLOR_OPTIONS} showColorSwatch {...bind("signUpColor")} />
                                 <CustomDropdown label="Hover background" options={COLOR_OPTIONS} showColorSwatch {...bind("signUpHoverBackgroundColor")} />
                             </>
                         )}
+                    </Group>
+
+                    {/* Profile menu (only visible while previewing a logged-in user) */}
+                    <Group title="Profile Menu (logged-in preview)" isOpen={openGroup === "profile"} onToggle={() => toggleGroup("profile")}>
+                        <p className="text-[11px] text-gray-500">Shown when a customer is logged in. Turn on “Preview as logged-in user” above to see it.</p>
+                        <SchemaForm fields={NAVBAR_FIELDS.profile} values={navbar} onChange={(k, v) => set({ [k]: v })} />
                     </Group>
 
                     <button

@@ -1,258 +1,193 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+// src/pages/Dashboard.jsx
+//
+// "My stores": open, view live, duplicate, delete and create stores.
 
-function Logo() {
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { NewStoreModal } from "../Editor/modals";
+import { buildStarterDoc } from "../Editor/starterTemplates";
+import { apiFetch, clearSession, getStoredUser, isUnauthorized } from "../utils/api";
+import { BRAND_PALETTES } from "../utils/theme";
+
+function timeAgo(value) {
+    const seconds = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 1000));
+    if (!Number.isFinite(seconds)) return "";
+    if (seconds < 60) return "just now";
+    const units = [["day", 86400], ["hour", 3600], ["minute", 60]];
+    for (const [name, size] of units) {
+        if (seconds >= size) {
+            const n = Math.floor(seconds / size);
+            return `${n} ${name}${n > 1 ? "s" : ""} ago`;
+        }
+    }
+    return "just now";
+}
+
+function StoreCard({ store, busy, onDuplicate, onDelete }) {
+    const brand = BRAND_PALETTES[store.theme?.brand] || BRAND_PALETTES.orange;
+    const initial = (store.storeName || "?").trim()[0]?.toUpperCase() || "?";
+
     return (
-        <Link to="/dashboard" className="flex items-center gap-2.5 no-underline">
-            <img
-                src="/logo.png"
-                alt="Tandav Logo"
-                className="h-8 w-auto object-contain"
-            />
-            <span className="font-bold text-lg tracking-tight text-[#E6B13D]">
-                Tandav
-            </span>
-        </Link>
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:shadow-md">
+            <div className="relative flex h-28 items-center justify-center" style={{ background: `linear-gradient(135deg, ${brand[100]}, ${brand[400]})` }}>
+                <span className="text-4xl font-extrabold text-white/90 drop-shadow">{initial}</span>
+                <span className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${store.published ? "bg-emerald-500 text-white" : "bg-white/80 text-gray-600"}`}>
+                    {store.published ? "● Live" : "Draft"}
+                </span>
+            </div>
+
+            <div className="flex flex-1 flex-col p-4">
+                <h3 className="truncate text-sm font-bold text-gray-900">{store.storeName || "Unnamed store"}</h3>
+                <p className="mt-0.5 truncate text-xs text-gray-500">
+                    {store.published && store.slug ? `${window.location.host}/s/${store.slug}` : "Not published yet"}
+                </p>
+                <p className="mt-1 text-[11px] text-gray-400">Edited {timeAgo(store.updatedAt)}</p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Link to={`/editor/${store._id}`} className="rounded-lg bg-orange-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-orange-700">Edit</Link>
+                    {store.published && store.slug && (
+                        <a href={`/s/${store.slug}`} target="_blank" rel="noreferrer" className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50">View live ↗</a>
+                    )}
+                    <button disabled={busy} onClick={() => onDuplicate(store)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 cursor-pointer">Duplicate</button>
+                    <button disabled={busy} onClick={() => onDelete(store)} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-gray-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 cursor-pointer">Delete</button>
+                </div>
+            </div>
+        </div>
     );
 }
 
-export default function Dashboard() {
+function Dashboard() {
     const navigate = useNavigate();
-    const [userName, setUserName] = useState("Entrepreneur");
-    const [stores, setStores] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
+    const user = getStoredUser();
+    const [state, setState] = useState({ loading: true, stores: [], error: "" });
+    const [busyId, setBusyId] = useState(null);
+    const [notice, setNotice] = useState("");
+    const [showNew, setShowNew] = useState(false);
+    const [modalBusy, setModalBusy] = useState(false);
+    const [modalError, setModalError] = useState("");
+
+    const handleError = useCallback(
+        (err) => {
+            if (isUnauthorized(err)) navigate("/login", { replace: true });
+            else setNotice(err.message);
+        },
+        [navigate]
+    );
 
     useEffect(() => {
-        // 1. Handle Google OAuth Token from URL query params
-        const queryParams = new URLSearchParams(window.location.search);
-        const tokenFromUrl = queryParams.get("token");
-
-        if (tokenFromUrl) {
-            localStorage.setItem("token", tokenFromUrl);
-            window.history.replaceState({}, document.title, "/dashboard");
-        }
-
-        // 2. Check if token exists, otherwise redirect to login
-        const token = localStorage.getItem("token");
-        if (!token) {
-            navigate("/login", { replace: true });
-            return;
-        }
-
-        // 3. Load user name from localStorage if available
-        const savedUser = localStorage.getItem("user");
-        if (savedUser) {
-            try {
-                const parsedUser = JSON.parse(savedUser);
-                if (parsedUser.name) {
-                    setUserName(parsedUser.name);
-                }
-            } catch (e) {
-                console.error("Failed to parse user data");
-            }
-        }
-
-        // 4. Fetch real store configurations from backend API using /all endpoint
-        const fetchStores = async () => {
-            try {
-                const response = await fetch("http://localhost:5000/api/config/all", {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
-                    },
-                });
-
-                const data = await response.json();
-
-                if (response.ok && data.success) {
-                    // Map backend `data.data` array to match UI needs
-                    const formattedStores = (data.data || []).map((store) => ({
-                        id: store._id,
-                        name: store.storeName || "My Store",
-                        subdomain: store.subdomain || `${store.storeName?.toLowerCase().replace(/\s+/g, "-") || "store"}.tandav.com`,
-                        template: store.templateId || "Fashion Store",
-                        status: "Published",
-                        updatedAt: "Just now",
-                        visitors: "0",
-                        sales: "$0.00",
-                    }));
-                    setStores(formattedStores);
-                } else {
-                    setError(data.message || "Failed to load stores");
-                }
-            } catch (err) {
-                console.error("Server connection error:", err);
-                setError("Unable to connect to server.");
-            } finally {
-                setLoading(false);
-            }
+        let cancelled = false;
+        apiFetch("/config/all?summary=1")
+            .then((res) => !cancelled && setState({ loading: false, stores: res.data, error: "" }))
+            .catch((err) => {
+                if (cancelled) return;
+                if (isUnauthorized(err)) navigate("/login", { replace: true });
+                else setState({ loading: false, stores: [], error: err.message });
+            });
+        return () => {
+            cancelled = true;
         };
-
-        fetchStores();
     }, [navigate]);
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+    const logout = () => {
+        clearSession();
         navigate("/login", { replace: true });
     };
 
-    const handleCreateNewStore = () => {
-        navigate("/editor");
+    const createStore = async (name, starterId) => {
+        setModalBusy(true);
+        setModalError("");
+        try {
+            const res = await apiFetch("/config/create", { method: "POST", body: { storeName: name, templateId: starterId, initial: buildStarterDoc(starterId) } });
+            navigate(`/editor/${res.data._id}`);
+        } catch (err) {
+            if (isUnauthorized(err)) navigate("/login", { replace: true });
+            else setModalError(err.message);
+        } finally {
+            setModalBusy(false);
+        }
+    };
+
+    const duplicate = async (store) => {
+        setBusyId(store._id);
+        setNotice("");
+        try {
+            const res = await apiFetch(`/config/${store._id}/duplicate`, { method: "POST" });
+            setState((prev) => ({ ...prev, stores: [...prev.stores, res.data] }));
+        } catch (err) {
+            handleError(err);
+        } finally {
+            setBusyId(null);
+        }
+    };
+
+    const remove = async (store) => {
+        if (!window.confirm(`Delete "${store.storeName}" permanently? This cannot be undone.`)) return;
+        setBusyId(store._id);
+        setNotice("");
+        try {
+            await apiFetch(`/config/${store._id}`, { method: "DELETE" });
+            setState((prev) => ({ ...prev, stores: prev.stores.filter((s) => s._id !== store._id) }));
+        } catch (err) {
+            handleError(err);
+        } finally {
+            setBusyId(null);
+        }
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-            {/* Dashboard Top Navbar */}
-            <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
-                <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-                    <Logo />
-
-                    <div className="flex items-center gap-4">
-                        <div className="hidden sm:flex items-center gap-2 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>Workspace Active</span>
-                        </div>
-
-                        <button
-                            onClick={handleLogout}
-                            className="border border-slate-300 hover:border-slate-400 text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
-                        >
-                            Logout
-                        </button>
+        <div className="min-h-screen bg-gray-50">
+            <header className="border-b border-gray-200 bg-white">
+                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
+                    <div className="flex items-center gap-2.5">
+                        <img src="/logo.png" alt="" className="h-7 w-7 object-contain" />
+                        <span className="text-sm font-bold tracking-tight text-gray-900">Tandav Builder</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <span className="hidden text-xs text-gray-500 sm:inline">{user?.name || user?.email}</span>
+                        <button onClick={logout} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-50 cursor-pointer">Log out</button>
                     </div>
                 </div>
             </header>
 
-            {/* Main Content Container */}
-            <main className="max-w-7xl mx-auto px-6 py-10 space-y-8">
-                {/* Welcome Banner */}
-                <div className="bg-gradient-to-r from-orange-600 to-amber-600 text-white rounded-3xl p-8 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                    <div className="space-y-2">
-                        <span className="bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full">
-                            Welcome back, {userName}! 👋
-                        </span>
-                        <h1 className="text-3xl font-extrabold tracking-tight">
-                            Manage Your Digital Storefronts
-                        </h1>
-                        <p className="text-orange-100 text-xs md:text-sm max-w-xl leading-relaxed">
-                            Create new multi-tenant websites, customize sections via the visual editor, and track your store analytics effortlessly.
-                        </p>
-                    </div>
-                    <button
-                        onClick={handleCreateNewStore}
-                        className="bg-white text-orange-600 hover:bg-orange-50 font-bold text-xs md:text-sm px-6 py-3.5 rounded-2xl shadow-md transition flex items-center gap-2 shrink-0 cursor-pointer"
-                    >
-                        + Create New Store
-                    </button>
-                </div>
-
-                {/* Quick Metrics / Stats Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-1">
-                        <span className="text-xs font-medium text-slate-400">Total Storefronts</span>
-                        <h3 className="text-2xl font-extrabold text-slate-900">{stores.length}</h3>
-                        <p className="text-[11px] text-emerald-600 font-medium">Active subdomains live</p>
-                    </div>
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-1">
-                        <span className="text-xs font-medium text-slate-400">Total Visitors (30d)</span>
-                        <h3 className="text-2xl font-extrabold text-slate-900">1,245</h3>
-                        <p className="text-[11px] text-emerald-600 font-medium">↑ 14% vs last month</p>
-                    </div>
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-1">
-                        <span className="text-xs font-medium text-slate-400">Total Store Revenue</span>
-                        <h3 className="text-2xl font-extrabold text-slate-900">$1,420.00</h3>
-                        <p className="text-[11px] text-emerald-600 font-medium">Updated just now</p>
-                    </div>
-                </div>
-
-                {/* Stores Section Header */}
-                <div className="flex items-center justify-between pt-4">
+            <main className="mx-auto max-w-6xl px-6 py-10">
+                <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
-                        <h2 className="text-xl font-bold text-slate-900">Your Storefronts</h2>
-                        <p className="text-xs text-slate-500">Select a store to launch the visual template editor or view its live site.</p>
+                        <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">Your stores</h1>
+                        <p className="mt-1 text-sm text-gray-500">Build, publish and manage every storefront from one place.</p>
                     </div>
+                    <button onClick={() => { setModalError(""); setShowNew(true); }} className="rounded-lg bg-gray-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-black cursor-pointer">+ New store</button>
                 </div>
 
-                {error && (
-                    <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-                        {error}
+                {notice && (
+                    <div role="alert" className="mt-5 flex items-start justify-between gap-3 rounded-lg bg-red-50 p-3 text-xs text-red-600">
+                        <span>{notice}</span>
+                        <button onClick={() => setNotice("")} aria-label="Dismiss" className="font-bold cursor-pointer">×</button>
                     </div>
                 )}
 
-                {loading ? (
-                    <div className="text-center py-12 text-slate-500 text-sm">Loading your storefronts...</div>
+                {state.loading ? (
+                    <div className="mt-16 flex justify-center"><span className="h-6 w-6 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" /></div>
+                ) : state.error ? (
+                    <div className="mt-10 rounded-2xl border border-red-100 bg-white p-8 text-center text-sm text-red-600">{state.error}</div>
                 ) : (
-                    /* Stores List Grid */
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {stores.map((store) => (
-                            <div
-                                key={store.id}
-                                className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition duration-300 flex flex-col justify-between"
-                            >
-                                <div className="p-6 space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <span className="bg-orange-50 text-orange-700 text-[10px] font-bold px-2.5 py-1 rounded-full border border-orange-100">
-                                            {store.template}
-                                        </span>
-                                        <span className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium bg-emerald-50 px-2.5 py-0.5 rounded-full">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> {store.status}
-                                        </span>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <h3 className="font-bold text-slate-900 text-lg">{store.name}</h3>
-                                        <p className="text-xs font-mono text-orange-600">{store.subdomain}</p>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
-                                        <div>
-                                            <span className="text-slate-400 block text-[10px]">Visitors</span>
-                                            <span className="font-bold text-slate-800">{store.visitors}</span>
-                                        </div>
-                                        <div>
-                                            <span className="text-slate-400 block text-[10px]">Sales</span>
-                                            <span className="font-bold text-slate-800">{store.sales}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Action Buttons */}
-                                <div className="bg-slate-50 px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                                    <button
-                                        onClick={() => navigate(`/editor?storeId=${store.id}`)}
-                                        className="flex-1 bg-white border border-slate-200 hover:border-orange-500 text-slate-700 hover:text-orange-600 font-medium text-xs py-2 rounded-xl transition shadow-2xs text-center cursor-pointer"
-                                    >
-                                        Edit Store
-                                    </button>
-                                    <button
-                                        onClick={() => window.open(`/store/${store.id}`, "_blank")}
-                                        className="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-medium text-xs py-2 rounded-xl transition shadow-sm text-center cursor-pointer"
-                                    >
-                                        Visit Live →
-                                    </button>
-                                </div>
-                            </div>
+                    <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {state.stores.map((store) => (
+                            <StoreCard key={store._id} store={store} busy={busyId === store._id} onDuplicate={duplicate} onDelete={remove} />
                         ))}
-
-                        {/* Create New Store Placeholder Card */}
-                        <div
-                            onClick={handleCreateNewStore}
-                            className="border-2 border-dashed border-slate-300 hover:border-orange-500 rounded-3xl p-8 flex flex-col items-center justify-center text-center space-y-3 bg-slate-50/50 hover:bg-orange-50/20 transition cursor-pointer group min-h-[260px]"
+                        <button
+                            onClick={() => { setModalError(""); setShowNew(true); }}
+                            className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-300 bg-white text-sm font-semibold text-gray-500 transition hover:border-orange-400 hover:text-orange-600 cursor-pointer"
                         >
-                            <div className="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xl font-bold group-hover:scale-110 transition">
-                                +
-                            </div>
-                            <h4 className="font-bold text-slate-900 text-base">Create Another Store</h4>
-                            <p className="text-xs text-slate-500 max-w-xs">
-                                Choose from fashion, grocery, tech, or beauty templates and launch a brand new subdomain.
-                            </p>
-                        </div>
+                            <span className="text-3xl leading-none">+</span>
+                            <span className="mt-2">Create a new store</span>
+                        </button>
                     </div>
                 )}
             </main>
+
+            {showNew && <NewStoreModal onClose={() => setShowNew(false)} onCreate={createStore} busy={modalBusy} error={modalError} />}
         </div>
     );
 }
+
+export default Dashboard;
