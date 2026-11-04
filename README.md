@@ -288,6 +288,32 @@ Team Management allows the business owner to invite employees who will help mana
 - Edit pages and sections.
 - Update banners and website content.
 - Manage navigation.
+- ## Website Actions
+
+The Website page provides three actions to manage each website: **Edit**, **Delete**, and **More Actions (...)**.
+
+### 1. Edit Button
+- Opens the selected website in the **Template Editor**.
+- Allows users to customize website sections such as Navbar, Hero, Products, Footer, images, colors, and content.
+- Saves the updated website configuration to the backend.
+- Users can publish their changes to the live website.
+
+### 2. Delete Button
+- Allows users to permanently delete a website from their dashboard.
+- Displays a confirmation popup before deletion.
+- On confirmation, sends a DELETE request to the backend.
+- Removes the deleted website from the dashboard.
+- The backend must verify website ownership before deletion.
+
+### 3. Three-Dot Menu (...)
+Provides additional website-management options without overcrowding the Actions column.
+
+- **Preview Website:** Preview the website before publishing.
+- **Visit Live Website:** Open the published website.
+- **Duplicate Website:** Create a copy of the existing website.
+- **Manage Domain:** Connect or manage a custom domain.
+- **Website Settings:** Configure website-specific settings.
+- **Archive Website:** Hide a website without permanently deleting it.
 
 **Product Manager**
 - Add products.
