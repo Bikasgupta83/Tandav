@@ -1199,7 +1199,33 @@ Assign Roles and Permissions
        |
        v
 Employee Login
-       |
-       v
+```
+
+
+
+
+___
+
+# BusinessDashboard Connectivity
+
+DashboardLayout.jsx
+│
+├── Sidebar.jsx
+│
+├── Header.jsx
+│
+└── Outlet
+    ├── Overview.jsx
+    ├── WebsiteOverview.jsx
+    ├── Pages.jsx
+    ├── Products.jsx
+    ├── Orders.jsx
+    ├── Customers.jsx
+    ├── Marketing.jsx
+    ├── TeamManagement.jsx
+    ├── Analytics.jsx
+    ├── Billing.jsx
+    ├── Settings.jsx
+    └── Support.jsx
 Access Authorized Modules Only
 ```
