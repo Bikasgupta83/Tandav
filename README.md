@@ -283,6 +283,7 @@ Team Management allows the business owner to invite employees who will help mana
 
 ### Suggested Department Permissions
 
+___
 **Website Manager**
 - View website settings.
 - Edit pages and sections.
@@ -314,6 +315,8 @@ Provides additional website-management options without overcrowding the Actions 
 - **Manage Domain:** Connect or manage a custom domain.
 - **Website Settings:** Configure website-specific settings.
 - **Archive Website:** Hide a website without permanently deleting it.
+
+  ___
 
 **Product Manager**
 - Add products.
