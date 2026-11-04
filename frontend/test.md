@@ -1,88 +1,3 @@
-/* 
-
-Frontend file structures
-
-
-/src
-|
-|______ components
-|       |__ RequireAuth.jsx
-|
-|_______Editor
-|        |__ TemplateEditor.jsx
-|        |__ AboutPanel.jsx
-|        |__ CustomSectionPanel.jsx
-|        |__ customSectionsConfig.js
-|        |__ FooterPanel.jsx
-|        |__ heroConfig.js
-|        |__ HeroPanel.jsx
-|        |__ modals.jsx
-|        |__ navbarConfig.js
-|        |__ NavbarPanel.jsx
-|        |__ panelControls.jsx
-|        |__ ProductsPanel.jsx
-|        |__ sectionsConfig.js
-|        |__ SettingsPanel.jsx
-|        |__ siteConfig.js
-|        |__ starterTemplates.js
-|        |__ storeConfig.js
-|        |__ ThemePanel.jsx
-|
-|_______ pages
-|         |__ Dashboard.jsx
-|         |__ GoogleCallback.jsx
-|         |__ LandingPage.jsx
-|         |__ Login.jsx
-|         |__ NotFound.jsx
-|         |__ PublicStore.jsx
-|         |__ Signup.jsx
-|
-|
-|_______Templates
-|         |_ StoreFront.jsx
-|         |
-|         |_ Common_Templates
-|            |_____ Hero
-|            |     |_ Banner.jsx
-|            |     |_ Centered.jsx
-|            |     |_ Split.jsx
-|            |     |_ Gradient.jsx
-|            |     |_ Video.jsx
-|            |     |_ ProductShowCase.jsx
-|            |     |_ Portfolio.jsx
-|            |     |_ Ecommerce.jsx
-|            |     |_ HeroSection.jsx
-|            |     |_ Gradient.jsx
-|            |     |_ HeroShell.jsx
-|            |     |_ Slider.jsx
-|            | 
-|            |_____ Custom
-|            |       |_ Cta.jsx
-|            |       |_ Faq.jsx
-|            |       |_ Features.jsx
-|            |       |_ Gallery.jsx
-|            |       |_ Pricing.jsx
-|            |       |_ TextBlock.jsx
-|            |
-|            |_____ Navbar.jsx
-|            |_____ Products.jsx
-|            |_____ About.jsx
-|            |_____ CustomSection.jsx
-|            |_____ Footer.jsx
-|            |_____ Testimonials.jsx
-|  
-|_______ utils
-|          |_ api.js
-|          |_ theme.js
-|          |_ useHistoryState.js
-|
-|_______ App.jsx
-|_______ main.jsx
-
-*/
-
-
-Have to add this below files
 
 
 src/
@@ -98,7 +13,9 @@ src/
 │       ├── RecentActivity.jsx
 │       ├── TeamMemberCard.jsx
 │       ├── DashboardChart.jsx
-│       └── ConfirmModal.jsx
+│       |── ConfirmModal.jsx
+|       |__ ResourcePage.jsx
+|       |__ FormPage.jsx
 │
 ├── Editor/
 │   ├── TemplateEditor.jsx
@@ -118,10 +35,10 @@ src/
 │   ├── siteConfig.js
 │   ├── starterTemplates.js
 │   ├── storeConfig.js
-│   └── ThemePanel.jsx
+│   |── ThemePanel.jsx
+|   |__ TestimonialsPanel.jsx
 │
 ├── pages/
-│   ├── Dashboard.jsx
 │   │
 │   ├── BusinessDashboard/
 │   │   ├── Overview.jsx
@@ -131,7 +48,9 @@ src/
 │   │   │   ├── ManagePages.jsx
 │   │   │   ├── NavigationMenu.jsx
 │   │   │   ├── DomainSettings.jsx
-│   │   │   └── SEOSettings.jsx
+│   │   │   |── SEOSettings.jsx
+|   |   |   |__ Domain.jsx
+|   |   |   |__ Pages.jsx
 │   │   │
 │   │   ├── Products/
 │   │   │   ├── Products.jsx
@@ -149,16 +68,22 @@ src/
 │   │   │   └── CustomerDetails.jsx
 │   │   │
 │   │   ├── Marketing/
-│   │   │   ├── Promotions.jsx
+│   │   │   ├── Marketing.jsx
 │   │   │   ├── Coupons.jsx
 │   │   │   └── Campaigns.jsx
+|   |   |   
+|   |   |__ Support/
+|   |   |   |__ Support.jsx
 │   │   │
-│   │   ├── TeamManagement/
-│   │   │   ├── TeamMembers.jsx
-│   │   │   ├── InviteEmployee.jsx
-│   │   │   ├── EditEmployee.jsx
+│   │   ├── Team/
+│   │   │   ├── TeamMenagement.jsx
+│   │   │   ├── InviteMember.jsx
+│   │   │   ├── EditMember.jsx
 │   │   │   ├── RolesPermissions.jsx
 │   │   │   └── ActivityLogs.jsx
+|   |   |
+|   |   |__ Billing/
+|   |   |   |__ Billing.jsx
 │   │   │
 │   │   ├── Analytics/
 │   │   │   ├── Analytics.jsx
@@ -166,13 +91,18 @@ src/
 │   │   │   └── RevenueReports.jsx
 │   │   │
 │   │   └── Settings/
-│   │       ├── BusinessProfile.jsx
+│   │       ├── ProfileSettings.jsx
 │   │       ├── AccountSettings.jsx
 │   │       ├── PaymentSettings.jsx
 │   │       ├── ShippingSettings.jsx
 │   │       ├── NotificationSettings.jsx
-│   │       └── BillingPlans.jsx
+│   │       |── BillingPlans.jsx
+|   |       |__ GeneralSetting.jsx
+|   |       |__ SecuritySettings.jsx
+|   |       |__ Settings.jsx
 │   │
+|   |__ Dashboard.jsx
+|   |
 │   ├── GoogleCallback.jsx
 │   ├── LandingPage.jsx
 │   ├── Login.jsx

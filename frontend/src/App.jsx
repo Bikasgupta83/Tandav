@@ -49,6 +49,7 @@ import ProfileSettings from "./pages/BusinessDashboard/Settings/ProfileSettings"
 import SecuritySettings from "./pages/BusinessDashboard/Settings/SecuritySettings";
 
 import Support from "./pages/BusinessDashboard/Support/Support";
+import ManagePages from "./pages/BusinessDashboard/Website/ManagePages";
 
 export default function App() {
     const isAuthenticated = Boolean(getToken());
@@ -91,6 +92,7 @@ export default function App() {
                 <Route path="website" element={<WebsiteOverview />} />
                 <Route path="website/pages" element={<Pages />} />
                 <Route path="website/domain" element={<Domain />} />
+                <Route path="website/manage-pages" element={<ManagePages />} />
 
                 {/* Products */}
                 <Route path="products" element={<Products />} />

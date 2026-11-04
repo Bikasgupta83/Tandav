@@ -1,10 +1,5 @@
 //Editor/TemplateEditor.jsx
-//
-// The page builder. Layout: top bar (undo/redo, save status, publish) - left sidebar (site settings +
-// one expandable card per page section, drag to reorder) - right live preview.
-//
-// All editable content lives in ONE `config` object (see storeConfig.js). Every change is
-// auto-saved to the server a moment later, and Undo / Redo covers every edit.
+
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -121,14 +116,15 @@ function TemplateEditor() {
     const [activeSection, setActiveSection] = useState("navbar");
     const [previewMode, setPreviewMode] = useState("responsive");
     const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [leftWidth, setLeftWidth] = useState(420);
-    const [modal, setModal] = useState(null); // "newStore" | "addSection" | "publish" | null
+    const [leftWidth, setLeftWidth] = useState(350);
+    const [modal, setModal] = useState(null);
     const [modalBusy, setModalBusy] = useState(false);
     const [modalError, setModalError] = useState("");
     const [dragOverIndex, setDragOverIndex] = useState(null);
     const draggedIndex = useRef(null);
     const isResizing = useRef(false);
     const selectionSource = useRef("sidebar");
+    const previewScrollRef = useRef(null);
 
     const ready = loaded.id === storeId && !loaded.error;
     const dirty = ready && savedConfig !== config;
@@ -274,7 +270,15 @@ function TemplateEditor() {
             selectionSource.current = "sidebar";
             return;
         }
-        document.getElementById(`sec-${activeSection}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        const container = previewScrollRef.current;
+        const target = document.getElementById(`sec-${activeSection}`);
+        if (!container || !target) return;
+
+        // a sticky navbar covers the top of the preview, so stop just below it
+        const nav = document.getElementById("sec-navbar");
+        const covered = nav && activeSection !== "navbar" && getComputedStyle(nav).position === "sticky" ? nav.offsetHeight : 0;
+        const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - covered;
+        container.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
     }, [activeSection]);
 
     // ---------- config setters handed to the panels ----------
@@ -544,7 +548,7 @@ function TemplateEditor() {
                                 <SectionCard
                                     key={section.id}
                                     title={section.label}
-                                    icon={isCustom ? "🧩" : "📁"}
+                                    icon={isCustom ? "📁" : "📁"}
                                     expanded={expanded}
                                     dim={hidden}
                                     isDragOver={dragOverIndex === index}
@@ -646,8 +650,11 @@ function TemplateEditor() {
                         )}
                     </div>
 
-                    <div className="flex flex-1 flex-col items-center overflow-y-auto p-6 [scrollbar-width:thin]">
-                        <div className={`w-full transition-all duration-300 ${previewWidth}`}>
+                    {/* NOTE: no padding on this scroll container. A sticky navbar sticks INSIDE the container's
+                        padding, which left a gap above it. The spacing lives on the inner wrapper instead. */}
+                    <div ref={previewScrollRef} className="flex-1 overflow-y-auto [scrollbar-width:thin]">
+                      <div className="px-6 pt-6">
+                        <div className={`mx-auto w-full transition-all duration-300 ${previewWidth}`}>
                             {/* overflow-clip (not hidden) so the sticky navbar still sticks inside the rounded card */}
                             <div className="isolate overflow-clip rounded-2xl border border-gray-200 bg-white shadow-xl">
                                 <Storefront
@@ -665,6 +672,7 @@ function TemplateEditor() {
                             </div>
                             <p className="py-4 text-center text-[11px] text-gray-400">Click any section in the preview to edit it.</p>
                         </div>
+                      </div>
                     </div>
                 </main>
             </div>

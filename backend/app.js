@@ -6,6 +6,7 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 const fs = require("fs");
 const passport = require("passport");
+const teamRoutes = require("./routes/teamRoutes");
 
 // Load environment variables first
 dotenv.config({ quiet: true });
@@ -65,6 +66,12 @@ app.use(
         },
     })
 );
+
+
+
+
+// ... your other routes
+app.use("/api/team", teamRoutes);
 
 // ---------- Uploaded images ----------
 fs.mkdirSync(UPLOAD_ROOT, { recursive: true });

@@ -229,6 +229,60 @@ const publishStore = async (req, res) => {
   }
 };
 
+
+// ======================================
+// EXPORT STORE DATA   GET /export?storeId=<id>
+// ======================================
+const exportStoreData = async (req, res) => {
+  try {
+    const { storeId } = req.query;
+    let storeData = null;
+
+    if (storeId !== undefined) {
+      if (!isValidId(storeId)) return res.status(400).json({ success: false, message: "Invalid store id" });
+      storeData = await StoreConfig.findOne({ _id: storeId, userId: req.user.id });
+      if (!storeData) return res.status(404).json({ success: false, message: "Store not found" });
+    } else {
+      storeData = await StoreConfig.findOne({ userId: req.user.id }).sort({ createdAt: 1 });
+      if (!storeData) return res.status(404).json({ success: false, message: "No stores found to export" });
+    }
+
+    res.setHeader("Content-Disposition", `attachment; filename=tandav-store-export-${storeData._id}.json`);
+    res.setHeader("Content-Type", "application/json");
+
+    return res.status(200).send(JSON.stringify(toOwnerJSON(storeData), null, 2));
+  } catch (error) {
+    console.error("Export store error:", error);
+    return res.status(500).json({ success: false, message: "Failed to export store data" });
+  }
+};
+
+
+const addOrUpdatePage = async (req, res) => {
+  try {
+    const { storeId } = req.query;
+    const { name, href, content } = req.body;
+
+    if (!storeId) return res.status(400).json({ success: false, message: "Store ID is required" });
+
+    const store = await StoreConfig.findOne({ _id: storeId, userId: req.user.id });
+    if (!store) return res.status(404).json({ success: false, message: "Store not found" });
+
+    // Initialize navbar or custom pages array if missing
+    if (!store.navbar) store.navbar = { navLinks: [] };
+    if (!store.navbar.navLinks) store.navbar.navLinks = [];
+
+    // Push new page link
+    store.navbar.navLinks.push({ name, href });
+    await store.save();
+
+    return res.status(200).json({ success: true, message: "Page created successfully", data: store });
+  } catch (error) {
+    console.error("Add page error:", error);
+    return res.status(500).json({ success: false, message: "Failed to create page" });
+  }
+};
+
 module.exports = {
   getAllStores,
   getConfig,
@@ -237,6 +291,7 @@ module.exports = {
   deleteStore,
   duplicateStore,
   publishStore,
-  // exported for tests
+  exportStoreData,
   sanitizeValue,
+  addOrUpdatePage,
 };
