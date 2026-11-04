@@ -1208,6 +1208,7 @@ ___
 
 # BusinessDashboard Connectivity
 
+```text
 DashboardLayout.jsx
 │
 ├── Sidebar.jsx
