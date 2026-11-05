@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import ResourcePage from "../../../components/BusinessDashboard/ResourcePage";
-import { apiFetch } from "../../../utils/api";
+import { apiFetch, API_ORIGIN, getToken } from "../../../utils/api";
 
 const columns = [
   { key: "name", label: "Product Name" },
@@ -46,7 +46,17 @@ export default function Products() {
     fetchProducts();
   }, []);
 
-  // Handle deleting a product from MongoDB
+  // 1. ADD BUTTON: Navigates to the add product form page
+  const handleAddProduct = () => {
+    navigate("/dashboard/products/add");
+  };
+
+  // 2. EDIT BUTTON: Navigates to edit or opens product settings
+  const handleEditProduct = (item) => {
+    navigate(`/dashboard/products/edit/${item.id}`);
+  };
+
+  // 3. DELETE ACTION: Removes product from MongoDB
   const handleDeleteProduct = async (item) => {
     if (!storeData) return;
     const currentProducts = storeData.products?.items || [];
@@ -65,7 +75,64 @@ export default function Products() {
     fetchProducts();
   };
 
-  if (loading) return <div className="p-8 text-center text-xs text-gray-400">Loading products inventory...</div>;
+  // 4. EXPORT BUTTON: Downloads products as a JSON file
+  const handleExportProducts = async () => {
+    try {
+      const token = getToken();
+      const response = await fetch(`${API_ORIGIN}/api/config/export?storeId=${storeId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (!response.ok) throw new Error("Export failed");
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tandav-products-export-${storeId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      a.remove();
+    } catch (err) {
+      console.error("Download error:", err);
+      alert("Failed to download product data.");
+    }
+  };
+
+  // 5. THREE-DOT MENU ACTIONS SPECIFIC TO PRODUCTS
+  const handlePreviewProduct = (item) => {
+    alert(`Previewing product: ${item.name}`);
+  };
+
+  const handleDuplicateProduct = async (item) => {
+    if (!storeData) return;
+    const currentProducts = storeData.products?.items || [];
+    const targetProduct = currentProducts[item.id];
+    
+    if (!targetProduct) return;
+
+    const duplicated = {
+      ...targetProduct,
+      name: `${targetProduct.name} (Copy)`
+    };
+
+    const updatedProducts = [...currentProducts, duplicated];
+
+    await apiFetch(`/config?storeId=${storeId}`, {
+      method: "PUT",
+      body: {
+        products: {
+          ...storeData.products,
+          items: updatedProducts
+        }
+      }
+    });
+
+    fetchProducts();
+  };
+
+  if (loading) return <div className="p-8 text-center text-xs text-gray-400">Loading products...</div>;
 
   return (
     <ResourcePage
@@ -75,9 +142,12 @@ export default function Products() {
       initialItems={items}
       columns={columns}
       addLabel="Add product"
-      onAdd={() => navigate("/dashboard/products/add")}
-      onEdit={(item) => navigate(`/dashboard/products/edit/${item.id}`)}
+      onAdd={handleAddProduct}
+      onEdit={handleEditProduct}
       onDelete={handleDeleteProduct}
+      onExport={handleExportProducts}
+      onPreview={handlePreviewProduct}
+      onDuplicate={handleDuplicateProduct}
     />
   );
 }

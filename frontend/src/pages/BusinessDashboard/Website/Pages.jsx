@@ -46,22 +46,66 @@ export default function Pages() {
     fetchPages();
   }, []);
 
-  // Handle deleting a page from MongoDB
+  // Handle deleting / toggling page visibility across navLinks, footer links, and section objects in MongoDB
   const handleDeletePage = async (item) => {
     if (!storeData) return;
     const currentNavLinks = storeData.navbar?.navLinks || [];
+    const targetLink = currentNavLinks[item.id];
     
-    // Filter out the deleted page by index or name
+    if (!targetLink) return;
+
+    const pageName = targetLink.name;
+    const href = targetLink.href;
+    const sectionKey = href.replace(/^#/, "").replace(/^\//, "").toLowerCase();
+
+    // 1. Remove from navbar.navLinks
     const updatedNavLinks = currentNavLinks.filter((_, index) => index !== item.id);
 
+    // 2. Remove from footer.links
+    const currentFooterLinks = storeData.footer?.links || [];
+    const updatedFooterLinks = currentFooterLinks.filter(
+      link => link.name !== pageName && link.href !== href
+    );
+
+    let updatePayload = {
+      navbar: {
+        ...storeData.navbar,
+        navLinks: updatedNavLinks
+      },
+      footer: {
+        ...storeData.footer,
+        links: updatedFooterLinks
+      }
+    };
+
+    // 3. Toggle visibility (if visible is true make it false, else true) for core or custom sections
+    if (sectionKey === "products" && storeData.products) {
+      const currentVis = storeData.products.visible ?? true;
+      updatePayload.products = { ...storeData.products, visible: !currentVis };
+    } else if (sectionKey === "about" && storeData.about) {
+      const currentVis = storeData.about.visible ?? true;
+      updatePayload.about = { ...storeData.about, visible: !currentVis };
+    } else if (sectionKey === "testimonials" && storeData.testimonials) {
+      const currentVis = storeData.testimonials.visible ?? true;
+      updatePayload.testimonials = { ...storeData.testimonials, visible: !currentVis };
+    } else {
+      const currentCustomSections = storeData.customSections || {};
+      if (currentCustomSections[sectionKey]) {
+        const currentVis = currentCustomSections[sectionKey].visible ?? true;
+        updatePayload.customSections = {
+          ...currentCustomSections,
+          [sectionKey]: { ...currentCustomSections[sectionKey], visible: !currentVis }
+        };
+      }
+      
+      const currentSectionsOrder = storeData.sectionsOrder || [];
+      updatePayload.sectionsOrder = currentSectionsOrder.filter(s => s.id !== sectionKey);
+    }
+
+    // Send the synchronized update to MongoDB
     await apiFetch(`/config?storeId=${storeId}`, {
       method: "PUT",
-      body: {
-        navbar: {
-          ...storeData.navbar,
-          navLinks: updatedNavLinks
-        }
-      }
+      body: updatePayload
     });
 
     fetchPages();
@@ -102,7 +146,11 @@ export default function Pages() {
       columns={columns}
       addLabel="Create page"
       onAdd={() => navigate("/dashboard/website/manage-pages")}
-      onEdit={() => storeId && navigate(`/editor/${storeId}`)}
+      onEdit={(item) => {
+        if (!storeId) return;
+        const targetUrl = item.url.startsWith("#") ? `${item.url}` : `#${item.url.replace(/^\//, "")}`;
+        navigate(`/editor/${storeId}${targetUrl}`);
+      }}
       onDelete={handleDeletePage}
       onExport={handleExport}
     />

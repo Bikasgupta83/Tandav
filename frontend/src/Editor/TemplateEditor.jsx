@@ -1,8 +1,7 @@
 //Editor/TemplateEditor.jsx
 
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import Storefront from "../Templates/Storefront";
 import NavbarPanel from "./NavbarPanel";
@@ -35,9 +34,10 @@ const isTypingTarget = (el) => !!el && (el.tagName === "INPUT" || el.tagName ===
 // ---------------------------------------------------------------------
 // one expandable card in the sidebar
 // ---------------------------------------------------------------------
-function SectionCard({ title, icon, expanded, onToggle, dim = false, dragHandle = null, dropProps = {}, isDragOver = false, rightControls = null, children }) {
+function SectionCard({ cardId, title, icon, expanded, onToggle, dim = false, dragHandle = null, dropProps = {}, isDragOver = false, rightControls = null, children }) {
     return (
         <div
+            id={`card-${cardId}`}
             {...dropProps}
             className={`rounded-2xl border shadow-sm transition-all duration-200 ${
                 isDragOver
@@ -113,11 +113,27 @@ function TemplateEditor() {
     const storeIdRef = useRef(storeId);
 
     // ---- ui state ----
-    const [activeSection, setActiveSection] = useState("navbar");
+    // The open section is stored in the URL hash (/editor/<id>#hero), so it survives a refresh,
+    // can be bookmarked / shared, and follows the browser's back / forward buttons.
+    const location = useLocation();
+    const hashId = useMemo(() => {
+        try {
+            return decodeURIComponent(location.hash.replace(/^#/, ""));
+        } catch {
+            return "";
+        }
+    }, [location.hash]);
+    const validSectionIds = useMemo(() => new Set(["theme", "settings", ...config.sections.map((s) => s.id)]), [config.sections]);
+    const activeSection = validSectionIds.has(hashId) ? hashId : null; // unknown ids in the URL are ignored
+
+    const setActiveSection = useCallback(
+        (id) => navigate({ pathname: location.pathname, search: location.search, hash: id ? `#${id}` : "" }, { replace: true }),
+        [navigate, location.pathname, location.search]
+    );
     const [previewMode, setPreviewMode] = useState("responsive");
     const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [leftWidth, setLeftWidth] = useState(350);
-    const [modal, setModal] = useState(null);
+    const [leftWidth, setLeftWidth] = useState(420);
+    const [modal, setModal] = useState(null); // "newStore" | "addSection" | "publish" | null
     const [modalBusy, setModalBusy] = useState(false);
     const [modalError, setModalError] = useState("");
     const [dragOverIndex, setDragOverIndex] = useState(null);
@@ -125,6 +141,7 @@ function TemplateEditor() {
     const isResizing = useRef(false);
     const selectionSource = useRef("sidebar");
     const previewScrollRef = useRef(null);
+    const sidebarScrollRef = useRef(null);
 
     const ready = loaded.id === storeId && !loaded.error;
     const dirty = ready && savedConfig !== config;
@@ -146,7 +163,8 @@ function TemplateEditor() {
                 setFailedConfig(null);
                 setSaveError("");
                 setMeta({ published: !!res.data.published, slug: res.data.slug || "" });
-                setActiveSection("navbar");
+                // no section in the URL yet -> start on the navbar
+                if (!window.location.hash) navigate({ pathname: window.location.pathname, search: window.location.search, hash: "#navbar" }, { replace: true });
                 setLoaded({ id: storeId, error: "" });
             })
             .catch((err) => {
@@ -265,7 +283,7 @@ function TemplateEditor() {
 
     // ---------- scroll the preview to the section that was opened in the sidebar ----------
     useEffect(() => {
-        if (!activeSection) return;
+        if (!ready || !activeSection) return;
         if (selectionSource.current === "preview") {
             selectionSource.current = "sidebar";
             return;
@@ -279,7 +297,17 @@ function TemplateEditor() {
         const covered = nav && activeSection !== "navbar" && getComputedStyle(nav).position === "sticky" ? nav.offsetHeight : 0;
         const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - covered;
         container.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-    }, [activeSection]);
+    }, [activeSection, ready]);
+
+    
+    useEffect(() => {
+        if (!ready || !activeSection) return;
+        const box = sidebarScrollRef.current;
+        const card = document.getElementById(`card-${activeSection}`);
+        if (!box || !card) return;
+        const offset = card.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        if (offset < 0 || offset > box.clientHeight - 80) box.scrollTo({ top: box.scrollTop + offset - 12, behavior: "smooth" });
+    }, [activeSection, ready]);
 
     // ---------- config setters handed to the panels ----------
     const setSection = useCallback(
@@ -528,12 +556,12 @@ function TemplateEditor() {
             <div className="flex w-full flex-1 overflow-hidden">
                 {/* ---------------- SIDEBAR ---------------- */}
                 <aside style={{ width: `${leftWidth}px` }} className="flex h-full shrink-0 flex-col border-r border-gray-200 bg-white shadow-xs">
-                    <div className="flex-1 space-y-3 overflow-y-auto p-4 [scrollbar-width:thin]">
+                    <div ref={sidebarScrollRef} className="flex-1 space-y-3 overflow-y-auto p-4 [scrollbar-width:thin]">
                         <label className="block px-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Site</label>
-                        <SectionCard title="Theme (colors & fonts)" icon="🎨" expanded={activeSection === "theme"} onToggle={() => setActiveSection(activeSection === "theme" ? null : "theme")}>
+                        <SectionCard cardId="theme" title="Theme (colors & fonts)" icon="🎨" expanded={activeSection === "theme"} onToggle={() => setActiveSection(activeSection === "theme" ? null : "theme")}>
                             <ThemePanel theme={config.theme} setTheme={setters.theme} />
                         </SectionCard>
-                        <SectionCard title="Settings & SEO" icon="⚙️" expanded={activeSection === "settings"} onToggle={() => setActiveSection(activeSection === "settings" ? null : "settings")}>
+                        <SectionCard cardId="settings" title="Settings & SEO" icon="⚙️" expanded={activeSection === "settings"} onToggle={() => setActiveSection(activeSection === "settings" ? null : "settings")}>
                             <SettingsPanel storeName={config.storeName} setStoreName={setStoreName} seo={config.seo} setSeo={setters.seo} />
                         </SectionCard>
 
@@ -547,8 +575,9 @@ function TemplateEditor() {
                             return (
                                 <SectionCard
                                     key={section.id}
+                                    cardId={section.id}
                                     title={section.label}
-                                    icon={isCustom ? "📁" : "📁"}
+                                    icon={isCustom ? "🧩" : "📁"}
                                     expanded={expanded}
                                     dim={hidden}
                                     isDragOver={dragOverIndex === index}
@@ -650,19 +679,16 @@ function TemplateEditor() {
                         )}
                     </div>
 
-                    {/* NOTE: no padding on this scroll container. A sticky navbar sticks INSIDE the container's
-                        padding, which left a gap above it. The spacing lives on the inner wrapper instead. */}
                     <div ref={previewScrollRef} className="flex-1 overflow-y-auto [scrollbar-width:thin]">
                       <div className="px-6 pt-6">
                         <div className={`mx-auto w-full transition-all duration-300 ${previewWidth}`}>
-                            {/* overflow-clip (not hidden) so the sticky navbar still sticks inside the rounded card */}
                             <div className="isolate overflow-clip rounded-2xl border border-gray-200 bg-white shadow-xl">
                                 <Storefront
                                     config={config}
                                     editor
                                     activeSection={activeSection}
                                     onSelectSection={(id) => {
-                                        selectionSource.current = "preview";
+                                        if (id !== activeSection) selectionSource.current = "preview";
                                         setActiveSection(id);
                                     }}
                                     isLoggedIn={isLoggedIn}
