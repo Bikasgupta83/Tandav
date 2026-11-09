@@ -1,6 +1,5 @@
 //Editor/SettingsPanel.jsx
-//
-// Store name + search-engine / social-sharing details of the published site.
+
 
 import { SEO_DEFAULTS, SEO_FIELDS } from "./siteConfig";
 import { CustomizeCard, GroupTitle, ResetButton, SchemaForm, TextField } from "./panelControls";

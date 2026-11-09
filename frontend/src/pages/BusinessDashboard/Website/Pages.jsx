@@ -51,7 +51,7 @@ export default function Pages() {
     if (!storeData) return;
     const currentNavLinks = storeData.navbar?.navLinks || [];
     const targetLink = currentNavLinks[item.id];
-    
+
     if (!targetLink) return;
 
     const pageName = targetLink.name;
@@ -97,7 +97,7 @@ export default function Pages() {
           [sectionKey]: { ...currentCustomSections[sectionKey], visible: !currentVis }
         };
       }
-      
+
       const currentSectionsOrder = storeData.sectionsOrder || [];
       updatePayload.sectionsOrder = currentSectionsOrder.filter(s => s.id !== sectionKey);
     }
@@ -148,8 +148,13 @@ export default function Pages() {
       onAdd={() => navigate("/dashboard/website/manage-pages")}
       onEdit={(item) => {
         if (!storeId) return;
-        const targetUrl = item.url.startsWith("#") ? `${item.url}` : `#${item.url.replace(/^\//, "")}`;
-        navigate(`/editor/${storeId}${targetUrl}`);
+        const sectionKey = item.url.replace(/^#/, "").replace(/^\//, "").toLowerCase();
+
+        if (!["navbar", "hero", "products", "about", "testimonials", "footer"].includes(sectionKey)) {
+          navigate(`/dashboard/website/edit-section/${sectionKey}`);
+        } else {
+          navigate(`/editor/${storeId}#${sectionKey}`);
+        }
       }}
       onDelete={handleDeletePage}
       onExport={handleExport}

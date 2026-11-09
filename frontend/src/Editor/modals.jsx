@@ -1,6 +1,5 @@
 //Editor/modals.jsx
-//
-// The three pop-ups of the editor: create a store, add a section, publish.
+
 
 import { useState } from "react";
 import { CUSTOM_TYPE_LIST } from "./customSectionsConfig";

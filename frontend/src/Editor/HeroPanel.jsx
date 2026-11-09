@@ -1,6 +1,5 @@
 //Editor/HeroPanel.jsx
-//   Step 1 - pick a layout from visual cards
-//   Step 2 - customize every element that layout supports (text, buttons, height, background, media, lists)
+
 
 import { HERO_FIELDS, HERO_VARIANTS, mergeHero, switchHeroVariant } from "./heroConfig";
 import { CustomizeCard, OptionCard, ResetButton, SchemaForm, StepHeader } from "./panelControls";

@@ -1,6 +1,5 @@
 //Editor/TestimonialsPanel.jsx
-//   Step 1 - choose the layout (review cards / large quotes)
-//   Step 2 - heading, ratings switch, and every review (name, role, text, stars, photo)
+
 
 import { TESTIMONIALS_DEFAULTS, TESTIMONIALS_FIELDS } from "./sectionsConfig";
 import { CustomizeCard, OptionCard, ResetButton, SchemaForm, StepHeader } from "./panelControls";

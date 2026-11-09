@@ -1,8 +1,5 @@
 //Editor/sectionsConfig.js
-//
-// Defaults + editable-field definitions for Products, About, Testimonials and Footer.
-// Every piece of text, image and option that shows up in those sections is listed here,
-// so every element can be edited from the sidebar.
+
 
 export const BACKGROUND_OPTIONS = [
     { value: "white", label: "White" },

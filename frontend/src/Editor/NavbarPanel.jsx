@@ -1,3 +1,5 @@
+//Editor/NavbarPanel.jsx
+
 import { useEffect, useRef, useState } from "react";
 import {
     NAVBAR_DEFAULTS, NAVBAR_FIELDS, NAVBAR_PRESETS, COLOR_OPTIONS, BG_OPTIONS, TEXT_COLOR_OPTIONS,

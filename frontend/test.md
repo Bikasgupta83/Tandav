@@ -51,6 +51,7 @@ src/
 │   │   │   |── SEOSettings.jsx
 |   |   |   |__ Domain.jsx
 |   |   |   |__ Pages.jsx
+|   |   |   |__ EditCustomPage.jsx
 │   │   │
 │   │   ├── Products/
 │   │   │   ├── Products.jsx
@@ -155,3 +156,29 @@ src/
 
 
 
+
+
+
+
+Editor/
+├── TemplateEditor.jsx             # Main layout orchestrator & global state
+├── editorState.js                 # Central state (selected element, viewport, history)
+│
+├── Sidebar/
+│   ├── EditorSidebar.jsx          # Left panel container with 4 professional tabs
+│   ├── AddComponentTab.jsx        # Tab 1: Drag-and-drop elements & sections library
+│   ├── SectionsTab.jsx            # Tab 2: Page sections reordering & visibility
+│   ├── PagesTab.jsx               # Tab 3: Multi-page management
+│   └── LayersTab.jsx              # Tab 4: DOM tree hierarchy
+│
+├── Canvas/
+│   ├── CanvasWorkspace.jsx        # Center workspace with viewport framing (Desktop/Tablet/Mobile)
+│   └── CanvasRenderer.jsx         # Live interactive rendering with selection bounding boxes
+│
+├── Properties/
+│   ├── PropertiesInspector.jsx    # Right panel: Dynamic property inspector (Typography, Style, Layout)
+│   └── panelControls.jsx          # Reusable UI controls (inputs, swatches, sliders)
+│
+└── Toolbar/
+    ├── TopToolbar.jsx             # Header actions (Logo, Undo/Redo, Viewports, Save, Publish)
+    └── Modals.jsx                 # Publish, SEO, and template creation modals

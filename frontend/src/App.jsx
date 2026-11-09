@@ -50,6 +50,10 @@ import SecuritySettings from "./pages/BusinessDashboard/Settings/SecuritySetting
 
 import Support from "./pages/BusinessDashboard/Support/Support";
 import ManagePages from "./pages/BusinessDashboard/Website/ManagePages";
+import TemplatePreviewPage from "./pages/TemplatePreview";
+import Templates from "./pages/Templates";
+import Pricing from "./pages/Pricing";
+import About from "./pages/About";
 
 export default function App() {
     const isAuthenticated = Boolean(getToken());
@@ -66,6 +70,15 @@ export default function App() {
                         : <LandingPage />
                 }
             />
+
+            {/* Public Marketing & Discovery Pages */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/templates" element={<Templates />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/about" element={<About />} />
+
+            {/* Unauthenticated Live Template Preview Sandbox */}
+            <Route path="/templates/preview/:templateId" element={<TemplatePreviewPage />} />
 
             {/* Authentication */}
             <Route path="/login" element={<Login />} />

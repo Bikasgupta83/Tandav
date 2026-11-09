@@ -1,6 +1,5 @@
 //Editor/FooterPanel.jsx
-//   Step 1 - choose a color style
-//   Step 2 - brand, links, contact details, social profiles, background and copyright
+
 
 import { FOOTER_DEFAULTS, FOOTER_FIELDS } from "./sectionsConfig";
 import { CustomizeCard, OptionCard, ResetButton, SchemaForm, StepHeader } from "./panelControls";

@@ -1,7 +1,5 @@
 //Editor/customSectionsConfig.js
-//
-// The "Add new section" building blocks: Call to action, FAQ, Features, Gallery, Pricing and Text.
-// Users can add as many of each as they like; each instance is stored under its own id.
+
 
 import { STYLE_FIELDS } from "./sectionsConfig";
 import { ICON_OPTIONS } from "../Templates/shared/iconMap";

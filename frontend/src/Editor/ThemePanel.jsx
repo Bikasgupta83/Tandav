@@ -1,6 +1,5 @@
 //Editor/ThemePanel.jsx
-//
-// Site-wide look: brand color, page background and font. Applies to every section at once.
+
 
 import { BRAND_OPTIONS, FONT_OPTIONS, PAGE_BG_OPTIONS, THEME_DEFAULTS, useGoogleFont } from "../utils/theme";
 import { CustomizeCard, ResetButton, SchemaForm } from "./panelControls";

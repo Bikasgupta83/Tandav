@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import Navbar from "./Components/Navbar";
+import Footer from "./Components/Footer";
 
 const features = [
   {
@@ -89,27 +91,6 @@ const templates = [
   },
 ];
 
-const testimonials = [
-  {
-    initials: "PS",
-    name: "Priya Sharma",
-    role: "Fashion Store Owner",
-    quote: "Tandav made it so easy to create my online store. The templates are beautiful and the editor is super user-friendly!",
-  },
-  {
-    initials: "RM",
-    name: "Rahul Mehta",
-    role: "Grocery Store Owner",
-    quote: "I love how flexible the platform is. I was able to customize everything and get my website live within an hour.",
-  },
-  {
-    initials: "AV",
-    name: "Anjali Verma",
-    role: "Beauty Store Owner",
-    quote: "The best part is that I don't need to know coding. Tandav gave me the power to build my own brand online.",
-  },
-];
-
 const faqs = [
   {
     q: "Do I need any coding or technical skills to use Tandav?",
@@ -129,24 +110,9 @@ const faqs = [
   },
 ];
 
-function Logo({ light = false }) {
-  return (
-    <Link to="/" className="flex items-center gap-2.5 no-underline">
-      <img
-        src="/logo.png"
-        alt="Tandav Logo"
-        className={`h-9 w-auto object-contain ${light ? "brightness-0 invert" : ""}`}
-      />
-      <span className="font-bold text-lg tracking-tight text-[#E6B13D]">
-        Tandav
-      </span>
-    </Link>
-  );
-}
-
 function EditorPreview() {
   return (
-    <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col text-left">
+    <div className="w-full max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col text-left">
       <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between text-xs">
         <div className="flex items-center gap-3">
           <button className="bg-white border border-slate-200 text-slate-600 px-2 py-1 rounded font-medium shadow-2xs hover:bg-slate-100">← Back</button>
@@ -183,8 +149,8 @@ function EditorPreview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-12 bg-slate-50/50 min-h-[320px]">
-        <div className="col-span-4 bg-white border-r border-slate-200 p-3 space-y-2 overflow-y-auto max-h-[380px]">
+      <div className="grid min-h-[320px] grid-cols-1 bg-slate-50/50 sm:grid-cols-12">
+        <div className="hidden max-h-[380px] space-y-2 overflow-y-auto border-b border-slate-200 bg-white p-3 sm:col-span-4 sm:block sm:border-b-0 sm:border-r">
           <div className="text-[10px] uppercase tracking-wider font-bold text-slate-400 px-1 mb-1">Sections for: /home</div>
           {[
             { name: "Navbar", active: false },
@@ -216,7 +182,7 @@ function EditorPreview() {
           </div>
         </div>
 
-        <div className="col-span-8 bg-slate-100/70 overflow-hidden flex flex-col justify-start p-6">
+        <div className="min-w-0 overflow-hidden bg-slate-100/70 p-3 sm:col-span-8 sm:p-6 flex flex-col justify-start">
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3 w-full">
             <div className="flex justify-between items-center pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-slate-900 text-xs">
@@ -261,7 +227,7 @@ function EditorPreview() {
                   { img: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=150&q=80", name: "Denim Jeans", price: "$59.00" },
                 ].map((product, idx) => (
                   <div key={idx} className="bg-slate-50 rounded-lg p-1.5 border border-slate-100 flex flex-col space-y-1">
-                    <div className="h-14 bg-slate-200 rounded-md overflow-hidden">
+                    <div className="h-12 bg-slate-200 rounded-md overflow-hidden">
                       <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
                     </div>
                     <span className="text-[9px] font-semibold text-slate-800 truncate">{product.name}</span>
@@ -279,39 +245,39 @@ function EditorPreview() {
 
 function TemplateCard({ template }) {
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition duration-300 flex flex-col justify-between group">
-      <div className="p-4 bg-slate-50 border-b border-slate-100">
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="flex items-center justify-between px-3 py-2 bg-white border-b border-slate-100 text-[9px] text-slate-700">
-            <span className="font-bold text-slate-900 flex items-center gap-1">
+    <div className="flex h-full flex-col justify-between rounded-3xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-xl transition duration-300 group">
+      <div className="border-b border-slate-100 bg-slate-50 p-4">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-white px-3 py-2 text-[9px] text-slate-700">
+            <span className="flex items-center gap-1 font-bold text-slate-900">
               <span>✿</span> {template.storeName}
             </span>
-            <div className="hidden sm:flex items-center gap-2 text-slate-500 font-medium">
-              <span className="text-orange-600 font-bold">Home</span>
+            <div className="hidden sm:flex items-center gap-2 font-medium text-slate-500">
+              <span className="font-bold text-orange-600">Home</span>
               <span>Shop</span>
               <span>About</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-medium">Login</span>
-              <span className="px-1.5 py-0.5 bg-orange-600 text-white rounded font-medium">Sign Up</span>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">Login</span>
+              <span className="rounded bg-orange-600 px-1.5 py-0.5 font-medium text-white">Sign Up</span>
             </div>
           </div>
 
-          <div className="relative h-32 p-3 flex flex-col justify-end bg-cover bg-center" style={{ backgroundImage: `url(${template.banner})` }}>
+          <div className="relative flex h-40 flex-col justify-end bg-cover bg-center p-3 sm:h-44" style={{ backgroundImage: `url(${template.banner})` }}>
             <div className="absolute inset-0 bg-black/40"></div>
             <div className="relative z-10">
-              <h5 className="text-white text-xs font-bold whitespace-pre-line leading-tight">{template.title}</h5>
-              <span className="inline-block mt-1.5 text-[9px] bg-white text-slate-900 font-semibold px-2.5 py-0.5 rounded">Shop Now</span>
+              <h5 className="text-xs font-bold leading-tight text-white whitespace-pre-line">{template.title}</h5>
+              <span className="mt-1.5 inline-block rounded bg-white px-2.5 py-0.5 text-[9px] font-semibold text-slate-900">Shop Now</span>
             </div>
           </div>
 
-          <div className="p-2 bg-white grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5 bg-white p-3">
             {template.products.map((prod, idx) => (
-              <div key={idx} className="bg-slate-50 rounded-lg p-1 border border-slate-100 flex flex-col space-y-0.5">
-                <div className="h-9 bg-slate-100 rounded overflow-hidden">
-                  <img src={prod.img} alt={prod.name} className="w-full h-full object-cover" />
+              <div key={idx} className="flex flex-col space-y-0.5 rounded-lg border border-slate-100 bg-slate-50 p-1">
+                <div className="h-12 overflow-hidden rounded bg-slate-100">
+                  <img src={prod.img} alt={prod.name} className="h-full w-full object-cover" />
                 </div>
-                <span className="text-[7.5px] font-semibold text-slate-800 truncate">{prod.name}</span>
+                <span className="truncate text-[7.5px] font-semibold text-slate-800">{prod.name}</span>
                 <span className="text-[7px] font-bold text-orange-600">{prod.price}</span>
               </div>
             ))}
@@ -319,94 +285,54 @@ function TemplateCard({ template }) {
         </div>
       </div>
 
-      <div className="p-6 flex items-center justify-between">
+      <div className="mt-auto flex items-center justify-between p-6">
         <div>
-          <h4 className="font-bold text-slate-900 text-base">{template.name}</h4>
+          <h4 className="text-base font-bold text-slate-900">{template.name}</h4>
           <p className="text-xs text-slate-500">{template.category}</p>
         </div>
-        <span className="text-slate-400 group-hover:translate-x-1 transition">→</span>
+        <span className="text-slate-400 transition group-hover:translate-x-1">→</span>
       </div>
     </div>
   );
 }
 
-function LandingPage() {
+export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      navigate("/dashboard", { replace: true });
-    }
-  }, [navigate]);
-
-  const steps = [
-    {
-      step: "01",
-      title: "Create Your Account",
-      desc: "Sign up on Tandav in seconds and set up your brand profile.",
-      icon: "👤",
-    },
-    {
-      step: "02",
-      title: "Pick a Pro Template",
-      desc: "Choose from curated industry-specific storefront designs tailored to convert.",
-      icon: "🎯",
-    },
-    {
-      step: "03",
-      title: "Customize & Add Products",
-      desc: "Personalize text, images, and upload products using our easy visual builder.",
-      icon: "✨",
-    },
-    {
-      step: "04",
-      title: "Launch & Grow",
-      desc: "Publish your store instantly to a custom subdomain or your own domain name.",
-      icon: "🚀",
-    },
-  ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-800 font-sans">
-      {/* HEADER & HERO */}
-      <section id="home" className="bg-gradient-to-b from-orange-50/50 to-white pb-20">
-        <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-slate-100">
-          <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-            <Logo />
-            <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-              <a href="#home" className="text-orange-600 font-semibold">Home</a>
-              <a href="#templates" className="hover:text-orange-600 transition">Templates</a>
-              <a href="#features" className="hover:text-orange-600 transition">Features</a>
-              <a href="#about" className="hover:text-orange-600 transition">How It Works</a>
-              <a href="#faq" className="hover:text-orange-600 transition">FAQ</a>
-            </nav>
-            <div className="flex items-center gap-4">
-              <Link to="/login" className="text-sm font-semibold text-slate-700 hover:text-orange-600">Login</Link>
-              <Link to="/signup" className="bg-orange-600 hover:bg-orange-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-md transition">Get Started Free</Link>
-            </div>
-          </div>
-        </header>
+    <div className="min-h-screen bg-white font-sans text-slate-800">
+      <Navbar activeLink="home" />
 
-        <div className="max-w-7xl mx-auto px-6 pt-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 bg-orange-100 text-orange-700 px-4 py-1.5 rounded-full text-xs font-semibold">
+      {/* HEADER & HERO */}
+      <section id="home" className="bg-gradient-to-b from-orange-50/50 to-white pb-20 pt-6">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 pb-8 pt-14 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pt-20">
+          <div className="space-y-6 lg:col-span-6">
+            <div className="inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-1.5 text-xs font-semibold text-orange-700">
               ⚡ Build Your Business Website in Minutes
             </div>
-            <h1 className="text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              Your Business.<br />Your Website. <span className="text-orange-600">Your Way.</span>
+            <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
+              Your Business.
+              <br />
+              Your Website.
+              <span className="block text-orange-600">Your Way.</span>
             </h1>
-            <p className="text-lg text-slate-600 max-w-lg leading-relaxed">
-              Tandav is the ultimate SaaS platform that helps you create, customize and manage your own professional website — without writing a single line of code.
+            <p className="max-w-xl text-base leading-8 text-slate-600 sm:text-lg">
+              Build, customize, and manage a professional business website with Tandav. Choose a design, personalize your storefront, and launch without writing code[cite: 4].
             </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link to="/signup" className="bg-orange-600 hover:bg-orange-700 text-white font-medium px-7 py-3.5 rounded-xl shadow-lg shadow-orange-200 transition">
-                Get Started Free →
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+              <Link
+                to="/templates"
+                className="inline-flex items-center justify-center rounded-xl bg-orange-600 px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-orange-600/20 transition hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-200"
+              >
+                Explore Templates <span className="ml-2">→</span>
               </Link>
-              <a href="#templates" className="border border-slate-300 bg-white text-slate-700 font-medium px-7 py-3.5 rounded-xl hover:border-slate-400 transition">
-                Explore Templates
-              </a>
+
+              <Link
+                to="/signup"
+                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-7 py-3.5 text-sm font-semibold text-slate-700 transition hover:border-orange-300 hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-100"
+              >
+                Get Started Free
+              </Link>
             </div>
             <div className="flex flex-wrap items-center gap-6 pt-4 text-xs font-medium text-slate-500">
               <div>✓ No Coding Required</div>
@@ -414,39 +340,39 @@ function LandingPage() {
               <div>✓ Secure & Reliable</div>
             </div>
           </div>
-          <div className="lg:col-span-6 flex justify-center">
+          <div className="flex justify-center lg:col-span-6 w-full">
             <EditorPreview />
           </div>
         </div>
       </section>
 
       {/* FEATURES */}
-      <section id="features" className="py-24 px-6 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900">Why Choose Tandav?</h2>
-          <p className="text-slate-600 text-sm">Everything you need to build, customize and grow your online business — all in one place.</p>
+      <section id="features" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+        <div className="mx-auto mb-16 max-w-2xl space-y-3 text-center">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Why Choose Tandav?</h2>
+          <p className="text-sm leading-7 text-slate-600 sm:text-base">Everything you need to build, customize and grow your online business — all in one place.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {features.map((item, index) => (
-            <div key={index} className="bg-slate-50 hover:bg-orange-50/40 border border-slate-100 p-6 rounded-2xl transition space-y-3">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${item.color}`}>
+            <div key={index} className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50 p-6 transition hover:bg-orange-50/40">
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg ${item.color}`}>
                 {item.icon}
               </div>
-              <h3 className="font-semibold text-slate-900 text-base">{item.title}</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">{item.desc}</p>
+              <h3 className="text-base font-semibold text-slate-900">{item.title}</h3>
+              <p className="text-xs leading-relaxed text-slate-500">{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* TEMPLATES */}
-      <section id="templates" className="py-24 px-6 bg-slate-50 border-t border-b border-slate-100">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900">Ready-to-Use Templates</h2>
-            <p className="text-slate-600 text-sm">Start with a beautiful template and make it yours. You can customize everything from the layout to the colors, text and products.</p>
+      <section id="templates" className="border-y border-slate-100 bg-slate-50 px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto mb-16 max-w-2xl space-y-3 text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Ready-to-Use Templates</h2>
+            <p className="text-sm leading-7 text-slate-600 sm:text-base">Start with a beautiful template and make it yours. You can customize everything from the layout to the colors, text and products.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {templates.map((tpl) => (
               <TemplateCard key={tpl.name} template={tpl} />
             ))}
@@ -455,41 +381,55 @@ function LandingPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="about" className="py-24 px-6 max-w-7xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900">How It Works</h2>
-          <p className="text-slate-600 text-sm">Launch your online storefront in 4 simple and intuitive steps.</p>
+      <section id="about" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+        <div className="mx-auto mb-16 max-w-2xl space-y-3 text-center">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">How It Works</h2>
+          <p className="text-sm leading-7 text-slate-600 sm:text-base">Launch your online storefront in 4 simple and intuitive steps.</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {steps.map((s) => (
-            <div key={s.step} className="relative bg-slate-50 border border-slate-100 p-8 rounded-3xl space-y-4 hover:border-orange-200 transition group">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { step: "01", title: "Create Your Account", desc: "Sign up on Tandav in seconds and set up your brand profile.", icon: "👤" },
+            { step: "02", title: "Pick a Pro Template", desc: "Choose from curated industry-specific storefront designs tailored to convert.", icon: "🎯" },
+            { step: "03", title: "Customize & Add Products", desc: "Personalize text, images, and upload products using our easy visual builder.", icon: "✨" },
+            { step: "04", title: "Launch & Grow", desc: "Publish your store instantly to a custom subdomain or your own domain name.", icon: "🚀" },
+          ].map((s) => (
+            <div key={s.step} className="group relative space-y-4 rounded-3xl border border-slate-100 bg-slate-50 p-8 transition hover:border-orange-200">
               <div className="flex items-center justify-between">
                 <span className="text-3xl">{s.icon}</span>
-                <span className="text-xs font-mono font-bold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-full border border-orange-100">Step {s.step}</span>
+                <span className="rounded-full border border-orange-100 bg-orange-50 px-2.5 py-1 font-mono text-xs font-bold text-orange-600">Step {s.step}</span>
               </div>
-              <h4 className="font-bold text-slate-900 text-lg">{s.title}</h4>
-              <p className="text-xs text-slate-500 leading-relaxed">{s.desc}</p>
+              <h4 className="text-lg font-bold text-slate-900">{s.title}</h4>
+              <p className="text-xs leading-relaxed text-slate-500">{s.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
-      <section className="py-24 px-6 bg-slate-50 border-t border-b border-slate-100">
-        <div className="max-w-7xl mx-auto text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-16">What Our Customers Say</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
-            {testimonials.map((testimony, i) => (
-              <div key={i} className="bg-white p-8 rounded-2xl border border-slate-200 space-y-4 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center font-bold text-xs">{testimony.initials}</div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-sm">{testimony.name}</h4>
-                    <p className="text-xs text-slate-500">{testimony.role}</p>
-                  </div>
-                </div>
-                <p className="text-sm text-slate-600 italic">"{testimony.quote}"</p>
-                <div className="text-orange-400 text-sm">★★★★★</div>
+      {/* VALUE PROP SECTION */}
+      <section className="border-y border-slate-100 bg-slate-50 px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto mb-12 max-w-2xl text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">
+              Built for growing businesses
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+              Everything you need to launch online
+            </h2>
+            <p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">
+              From your first storefront to managing products and publishing your website, Tandav keeps the process simple[cite: 4].
+            </p>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {[
+              ["01", "Choose a design", "Start with a professionally structured website template."],
+              ["02", "Make it yours", "Customize your content, sections, images, and products."],
+              ["03", "Publish your website", "Launch your storefront and manage it from one dashboard."],
+            ].map(([number, title, description]) => (
+              <div key={number} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <span className="text-sm font-bold text-orange-600">{number}</span>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">{title}</h3>
+                <p className="mt-2 text-sm leading-7 text-slate-600">{description}</p>
               </div>
             ))}
           </div>
@@ -497,61 +437,66 @@ function LandingPage() {
       </section>
 
       {/* FAQ SECTION */}
-      <section id="faq" className="py-24 px-6 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-28">
-            <span className="inline-block bg-orange-100 text-orange-700 text-xs font-semibold px-3 py-1 rounded-full">
+      <section id="faq" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:py-24">
+        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5 lg:sticky lg:top-28">
+            <span className="inline-block rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">
               Got Questions?
             </span>
-            <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">
+            <h2 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl leading-tight">
               Frequently Asked <span className="text-orange-600">Questions</span>
             </h2>
-            <p className="text-slate-600 text-sm leading-relaxed">
+            <p className="text-sm leading-relaxed text-slate-600">
               Everything you need to know about setting up your digital storefront, custom subdomains, and managing products with Tandav.
             </p>
             <div className="pt-4">
-              <div className="bg-orange-50 border border-orange-100 p-5 rounded-2xl space-y-2">
-                <h5 className="font-bold text-slate-900 text-xs">Still have questions?</h5>
-                <p className="text-xs text-slate-600">Our support team is available 24/7 to help you launch your store.</p>
-                <Link to="/signup" className="inline-block text-xs font-bold text-orange-600 hover:text-orange-700 pt-1">
-                  Contact Support →
+              <div className="space-y-2 rounded-2xl border border-orange-100 bg-orange-50 p-5">
+                <h5 className="text-xs font-bold text-slate-900">Still have questions?</h5>
+                <p className="text-xs text-slate-600">Explore our templates or create an account to get started.</p>
+                <Link to="/templates" className="inline-block pt-1 text-xs font-bold text-orange-600 hover:text-orange-700">
+                  Explore Templates →
                 </Link>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-7 space-y-3">
+          <div className="space-y-3 lg:col-span-7">
             {faqs.map((faq, index) => {
               const isOpen = openFaq === index;
               return (
                 <div 
                   key={index} 
-                  className={`border rounded-2xl transition-all duration-300 overflow-hidden ${
+                  className={`overflow-hidden rounded-2xl border transition-all duration-300 ${
                     isOpen 
-                      ? "bg-white border-orange-300 shadow-md ring-2 ring-orange-50" 
-                      : "bg-slate-50/70 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+                      ? "border-orange-300 bg-white shadow-md ring-2 ring-orange-50" 
+                      : "border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-slate-50"
                   }`}
                 >
                   <button
                     onClick={() => setOpenFaq(isOpen ? null : index)}
-                    className="w-full px-6 py-4 text-left font-bold text-slate-900 text-sm flex items-center justify-between focus:outline-none"
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-answer-${index}`}
+                    className="flex w-full items-center justify-between px-5 py-5 text-left text-sm font-bold text-slate-900 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-orange-200 sm:px-6 cursor-pointer"
                   >
                     <span className="flex items-center gap-3">
-                      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-mono transition-colors ${
+                      <span className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs transition-colors ${
                         isOpen ? "bg-orange-600 text-white" : "bg-slate-200 text-slate-600"
                       }`}>
                         {index + 1}
                       </span>
                       {faq.q}
                     </span>
-                    <span className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform duration-300 ${
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-300 ${
                       isOpen ? "bg-orange-100 text-orange-600 rotate-180" : "bg-slate-200 text-slate-500"
                     }`}>
                       ↓
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="px-6 pb-5 pl-15 text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-3 animate-fadeIn">
+                    <div
+                      id={`faq-answer-${index}`}
+                      className="border-t border-slate-100 px-5 pb-5 pt-4 pl-14 text-sm leading-7 text-slate-600 sm:px-6 sm:pl-16"
+                    >
                       {faq.a}
                     </div>
                   )}
@@ -562,70 +507,7 @@ function LandingPage() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="bg-slate-50 text-slate-700 pt-20 pb-12 px-6 border-t border-slate-200">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 pb-16 border-b border-slate-200">
-          
-          {/* Brand Column */}
-          <div className="md:col-span-5 space-y-5">
-            <Logo />
-            <p className="text-xs text-slate-500 leading-relaxed max-w-sm">
-              Tandav is the ultimate multi-tenant SaaS platform empowering entrepreneurs and small businesses to launch professional online stores effortlessly.
-            </p>
-          </div>
-
-          {/* Product Links */}
-          <div className="md:col-span-2 space-y-4">
-            <h5 className="font-bold text-slate-900 text-xs tracking-wider uppercase">Product</h5>
-            <ul className="space-y-2.5 text-xs text-slate-600">
-              <li><a href="#templates" className="hover:text-orange-600 transition">Templates</a></li>
-              <li><a href="#features" className="hover:text-orange-600 transition">Features</a></li>
-              <li><a href="#about" className="hover:text-orange-600 transition">How It Works</a></li>
-              <li><a href="#faq" className="hover:text-orange-600 transition">FAQ</a></li>
-            </ul>
-          </div>
-
-          {/* Company Links */}
-          <div className="md:col-span-2 space-y-4">
-            <h5 className="font-bold text-slate-900 text-xs tracking-wider uppercase">Company</h5>
-            <ul className="space-y-2.5 text-xs text-slate-600">
-              <li><a href="#" className="hover:text-orange-600 transition">About Us</a></li>
-              <li><a href="#" className="hover:text-orange-600 transition">Careers</a></li>
-              <li><a href="#" className="hover:text-orange-600 transition">Contact</a></li>
-              <li><a href="#" className="hover:text-orange-600 transition">Partners</a></li>
-            </ul>
-          </div>
-
-          {/* Newsletter Column */}
-          <div className="md:col-span-3 space-y-4">
-            <h5 className="font-bold text-slate-900 text-xs tracking-wider uppercase">Stay Updated</h5>
-            <p className="text-xs text-slate-500">Subscribe to our newsletter for product updates and e-commerce tips.</p>
-            <div className="flex items-center gap-2 pt-1">
-              <input 
-                type="email" 
-                placeholder="Enter your email" 
-                className="bg-white border border-slate-300 text-xs px-3.5 py-2.5 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-orange-500 flex-1 shadow-2xs"
-              />
-              <button className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-medium px-4 py-2.5 rounded-xl transition shadow-sm">
-                Join
-              </button>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Copyright Bar */}
-        <div className="max-w-7xl mx-auto pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-          <p>© {new Date().getFullYear()} Tandav. All rights reserved.</p>
-          <div className="flex items-center gap-6 text-slate-600">
-            <a href="#" className="hover:text-orange-600 transition">Privacy Policy</a>
-            <a href="#" className="hover:text-orange-600 transition">Terms of Service</a>
-            <a href="#" className="hover:text-orange-600 transition">Security</a>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
-
-export default LandingPage;

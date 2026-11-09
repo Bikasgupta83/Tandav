@@ -3,7 +3,7 @@ import { Bell, Menu, Search, ChevronDown } from "lucide-react";
 export default function Header({ onMenu }) {
   let user = {};
   try { user = JSON.parse(localStorage.getItem("user") || "{}"); } catch {}
-  const name = user.name || user.fullName || "Business Owner";
+  const name = user.name || "Business Owner";
   return <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-gray-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
     <div className="flex items-center gap-3">
       <button onClick={onMenu} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden"><Menu size={22}/></button>

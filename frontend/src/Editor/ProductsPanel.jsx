@@ -1,6 +1,5 @@
 //Editor/ProductsPanel.jsx
-//   Step 1 - choose the grid (2 / 3 / 4 columns)
-//   Step 2 - every text, product card, image, price, badge, link and card option
+
 
 import { PRODUCTS_DEFAULTS, PRODUCTS_FIELDS } from "./sectionsConfig";
 import { CustomizeCard, OptionCard, ResetButton, SchemaForm, StepHeader } from "./panelControls";

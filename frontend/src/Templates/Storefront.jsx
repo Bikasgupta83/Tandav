@@ -1,10 +1,5 @@
 // src/Templates/Storefront.jsx
-//
-// Renders a whole store page from one `config` object (see src/Editor/storeConfig.js).
-// The editor's live preview and the published site both use this component, so what you
-// design is exactly what visitors get.
-//
-//   editor={true}  -> every section can be clicked / highlighted, and links never navigate away.
+
 
 import { useState } from "react";
 import Navbar from "./Common_Templates/Navbar";

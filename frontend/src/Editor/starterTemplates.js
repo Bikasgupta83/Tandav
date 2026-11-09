@@ -1,8 +1,5 @@
 //Editor/starterTemplates.js
-//
-// "Start from a template" choices shown when creating a store. Each starter is just a partial
-// document (theme, section settings, which extra sections to include and in what order);
-// anything it does not mention uses the normal defaults.
+
 
 import { makeCustomSection } from "./customSectionsConfig";
 import { CORE_SECTIONS } from "./storeConfig";

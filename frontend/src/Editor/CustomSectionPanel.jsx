@@ -1,7 +1,5 @@
 //Editor/CustomSectionPanel.jsx
-//
-// Settings of a user-added section (CTA, FAQ, Features, Gallery, Pricing, Text).
-// The form is generated from the field list of that section type.
+
 
 import { CUSTOM_TYPES, makeCustomSection } from "./customSectionsConfig";
 import { CustomizeCard, ResetButton, SchemaForm, TextField } from "./panelControls";

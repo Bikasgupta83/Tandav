@@ -1,6 +1,5 @@
 //Editor/AboutPanel.jsx
-//   Step 1 - choose the layout (image left / image right / centered)
-//   Step 2 - heading, text, image, check-list, numbers and button
+
 
 import { ABOUT_DEFAULTS, ABOUT_FIELDS } from "./sectionsConfig";
 import { CustomizeCard, OptionCard, ResetButton, SchemaForm, StepHeader } from "./panelControls";

@@ -1,9 +1,3 @@
-//Editor/panelControls.jsx
-//
-// Shared building blocks for every sidebar panel, plus <SchemaForm>: give it a list of field
-// definitions and it renders the right input for each one (text, link, long text, image upload,
-// select, slider, toggle, color swatches, number and reorderable lists).
-
 import { useRef, useState } from "react";
 import { deleteUpload, listUploads, uploadImageFile } from "../utils/api";
 

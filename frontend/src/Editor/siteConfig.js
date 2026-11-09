@@ -1,6 +1,5 @@
 //Editor/siteConfig.js
-//
-// Site-wide settings: SEO (title, description, icons) - the Theme lives in src/utils/theme.js.
+
 
 export const SEO_DEFAULTS = {
     title: "",
