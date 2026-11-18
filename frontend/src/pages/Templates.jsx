@@ -573,47 +573,6 @@ export default function Templates() {
     <div className="min-h-screen bg-white font-sans text-slate-800">
       <Navbar activeLink="templates" />
 
-      {/* HERO */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-orange-50/80 via-orange-50/30 to-white px-5 pb-16 pt-20 sm:px-8 sm:pb-20 sm:pt-24">
-        <div className="pointer-events-none absolute -right-32 -top-24 h-80 w-80 rounded-full bg-orange-200/30 blur-3xl" />
-
-        <div className="relative mx-auto max-w-4xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white px-4 py-2 text-xs font-bold text-orange-600 shadow-sm">
-            <Sparkles size={14} />
-            TANDAV TEMPLATE MARKETPLACE
-          </span>
-
-          <h1 className="mt-7 text-4xl font-extrabold tracking-tight text-gray-950 sm:text-5xl lg:text-6xl">
-            Find the Perfect Template
-            <span className="block text-orange-600">
-              Build Your Online Presence.
-            </span>
-          </h1>
-
-          <p className="mx-auto mt-6 max-w-2xl text-sm leading-8 text-gray-500 sm:text-base">
-            Explore professionally designed website templates, customize
-            your storefront and bring your business online with Tandav.
-          </p>
-
-          <div className="mt-8 flex flex-wrap justify-center gap-6 text-xs font-semibold text-gray-500 sm:text-sm">
-            <span className="flex items-center gap-2">
-              <Check size={16} className="text-orange-600" />
-              Ready-to-use designs
-            </span>
-
-            <span className="flex items-center gap-2">
-              <Check size={16} className="text-orange-600" />
-              Easy customization
-            </span>
-
-            <span className="flex items-center gap-2">
-              <Check size={16} className="text-orange-600" />
-              Free and premium options
-            </span>
-          </div>
-        </div>
-      </section>
-
       {/* MARKETPLACE */}
       <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-16">
 

@@ -116,7 +116,6 @@ export default function About() {
         <div className="pointer-events-none absolute -right-32 top-20 h-80 w-80 rounded-full bg-orange-200/30 blur-3xl" />
 
         <div className="relative mx-auto max-w-5xl text-center">
-          <SectionLabel>About Tandav</SectionLabel>
 
           <h1 className="mx-auto mt-7 max-w-4xl text-4xl font-extrabold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
             Bringing Your Business
