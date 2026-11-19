@@ -1,9 +1,10 @@
 
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-
 const User = require("../models/User");
 const StoreConfig = require("../models/StoreConfig");
+const sendEmail = require("../utils/sendEmail");
+const crypto = require("crypto");
 
 const { setAuthCookie, clearAuthCookie } = require("../utils/authCookie");
 
@@ -13,6 +14,8 @@ const generateToken = (userId) =>
         process.env.JWT_SECRET,
         { expiresIn: "7d" }
     );
+
+const hashOtp = (otp) => crypto.createHash("sha256").update(String(otp)).digest("hex");
 
 const publicUser = (user) => ({
     id: user._id,
@@ -208,9 +211,159 @@ const logoutUser = (req, res) => {
     });
 };
 
+
+const forgotPassword = async (req, res) => {
+    try {
+        const email = String(req.body?.email || "")
+            .trim()
+            .toLowerCase();
+
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: "Email is required.",
+            });
+        }
+
+        const user = await User.findOne({ email });
+
+        // Avoid revealing whether an email is registered.
+        if (!user) {
+            return res.status(200).json({
+                success: true,
+                message: "If this email is registered, a verification code will be sent.",
+            });
+        }
+
+        // Generate a six-digit OTP.
+        const otp = crypto.randomInt(100000, 1000000).toString();
+
+        user.resetOtpHash = hashOtp(otp);
+        user.resetOtpExpires = new Date(Date.now() + 10 * 60 * 1000);
+        user.isResetOtpVerified = false;
+
+        await user.save();
+
+        // Send verification email.
+        await sendEmail({
+            to: user.email,
+            subject: "Tandav Password Reset Code",
+            text: `Your 6-digit verification code is ${otp}. It is valid for 10 minutes.`,
+            html: `
+                <p>Your 6-digit verification code is:</p>
+                <h2>${otp}</h2>
+                <p>This code expires in 10 minutes.</p>
+                <p>If you did not request a password reset, please ignore this email.</p>
+            `,
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "If this email is registered, a verification code will be sent.",
+        });
+
+    } catch (error) {
+        console.error("Forgot password error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to process your password reset request. Please try again.",
+        });
+    }
+};
+
+
+const verifyResetCode = async (req, res) => {
+    try {
+        const email = req.body.email?.trim().toLowerCase();
+        const code = String(req.body.code ?? req.body.otp ?? "").trim();
+
+        if (!email || !code) {
+            return res.status(400).json({
+                success: false,
+                message: "Email and code are required.",
+            });
+        }
+
+        const user = await User.findOne({ email }).select(
+            "+resetOtpHash +resetOtpExpires +isResetOtpVerified"
+        );
+
+        if (!user || !user.resetOtpHash || !user.resetOtpExpires) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired code.",
+            });
+        }
+
+        const isExpired = new Date(user.resetOtpExpires).getTime() <= Date.now();
+        const isMatch = user.resetOtpHash === hashOtp(code);
+
+        if (isExpired || !isMatch) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid or expired code.",
+            });
+        }
+
+        user.isResetOtpVerified = true;
+        await user.save();
+
+        return res.status(200).json({ success: true, message: "Code verified." });
+    } catch (error) {
+        console.error("Verify code error:", error);
+        return res.status(500).json({ success: false, message: "Server error verifying code." });
+    }
+};
+
+const resetPassword = async (req, res) => {
+    try {
+        const email = req.body.email?.trim().toLowerCase();
+        const { newPassword } = req.body;
+
+        if (!email || !newPassword || newPassword.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Valid email and password (at least 6 characters) are required.",
+            });
+        }
+
+        const user = await User.findOne({
+            email,
+            isResetOtpVerified: true,
+            resetOtpExpires: { $gt: new Date() },
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "Verification expired or not completed. Please start again.",
+            });
+        }
+
+        const salt = await bcrypt.genSalt(10);
+        user.password = await bcrypt.hash(newPassword, salt);
+        user.resetOtpHash = undefined;
+        user.resetOtpExpires = undefined;
+        user.isResetOtpVerified = false;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Password updated successfully.",
+        });
+    } catch (error) {
+        console.error("Reset password error:", error);
+        return res.status(500).json({ success: false, message: "Server error resetting password." });
+    }
+};
+
 module.exports = {
     signupUser,
     loginUser,
     getMe,
     logoutUser,
+    forgotPassword,
+    verifyResetCode,
+    resetPassword,
 };

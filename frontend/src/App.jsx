@@ -63,6 +63,7 @@ import SubAdminForm from "./admin/pages/SubAdmins/SubAdminForm";
 import Permissions from "./admin/pages/Permissions";
 import SubAdminDetails from "./admin/pages/SubAdmins/SubAdminDetails";
 import Users from "./admin/pages/Users";
+import ForgotPassword from "./pages/ForgetPassword";
 
 export default function App() {
     return (
@@ -85,6 +86,7 @@ export default function App() {
             {/* Authentication */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
 
             {/* Google OAuth Callback */}
             <Route

@@ -8,6 +8,9 @@ const {
     loginUser,
     getMe,
     logoutUser,
+    forgotPassword,
+    verifyResetCode,
+    resetPassword,
 } = require("../controllers/authController");
 
 const {
@@ -31,6 +34,10 @@ const authLimiter = rateLimit({
 router.post("/signup", authLimiter, signupUser);
 router.post("/login", authLimiter, loginUser);
 router.post("/logout", logoutUser);
+router.post("/forgot-password", forgotPassword);
+router.post("/verify-reset-code", verifyResetCode);
+router.post("/reset-password", resetPassword);
+
 
 // Google authentication
 router.get(
