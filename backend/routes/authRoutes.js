@@ -1,11 +1,13 @@
+//routes/authRoutes.js
 
 const express = require("express");
 const passport = require("passport");
 
 const {
-  signupUser,
-  loginUser,
-  getMe,
+    signupUser,
+    loginUser,
+    getMe,
+    logoutUser,
 } = require("../controllers/authController");
 
 const {
@@ -28,6 +30,7 @@ const authLimiter = rateLimit({
 // Email and password authentication
 router.post("/signup", authLimiter, signupUser);
 router.post("/login", authLimiter, loginUser);
+router.post("/logout", logoutUser);
 
 // Google authentication
 router.get(
@@ -47,7 +50,7 @@ router.get(
     googleAuthCallback
 );
 
-router.post("/google/exchange", exchangeGoogleCode);
+router.post("/google/exchange", authLimiter, exchangeGoogleCode);
 
 // Get logged-in user
 router.get("/me", verifyToken, getMe);

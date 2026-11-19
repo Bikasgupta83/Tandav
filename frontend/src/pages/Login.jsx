@@ -1,16 +1,14 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Link,
-    Navigate,
     useLocation,
     useNavigate,
 } from "react-router-dom";
 
 import {
     apiFetch,
-    getToken,
     saveSession,
+    API_ORIGIN,
 } from "../utils/api";
 
 function Login() {
@@ -19,16 +17,60 @@ function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-
+    const [checkingSession, setCheckingSession] = useState(true);
     const navigate = useNavigate();
     const location = useLocation();
 
-    // Redirect if already logged in
-    if (getToken()) {
-        return <Navigate to="/dashboard" replace />;
+
+    // Verify whether the user already has an active session
+    useEffect(() => {
+        let isActive = true;
+
+        const checkSession = async () => {
+            try {
+                const data = await apiFetch("/auth/me");
+
+                if (isActive) {
+                    const role = data.user?.role;
+
+                    const dashboard =
+                        role === "superadmin" || role === "subadmin"
+                            ? "/admin/dashboard"
+                            : "/dashboard";
+
+                    navigate(dashboard, { replace: true });
+                }
+            } catch (err) {
+                if (isActive && err.status !== 401) {
+                    setError(err.message || "Unable to verify session");
+                }
+            } finally {
+                if (isActive) {
+                    setCheckingSession(false);
+                }
+            }
+        };
+
+        checkSession();
+
+        return () => {
+            isActive = false;
+        };
+    }, [navigate]);
+
+
+    if (checkingSession) {
+        return (
+            <div className="min-h-screen flex items-center justify-center">
+                <p className="text-sm text-slate-500">
+                    Checking your session...
+                </p>
+            </div>
+        );
     }
 
     // Email and password login
+
     const handleLogin = async (e) => {
         e.preventDefault();
 
@@ -45,12 +87,29 @@ function Login() {
                 auth: false,
             });
 
-            saveSession(data.token, data.user);
+            saveSession(data.user);
 
-            navigate(
-                location.state?.from || "/dashboard",
-                { replace: true }
-            );
+            const role = data.user?.role;
+
+            const defaultDashboard =
+                role === "superadmin" || role === "subadmin"
+                    ? "/admin/dashboard"
+                    : "/dashboard";
+
+            const requestedPath = location.state?.from;
+
+            const isAdmin =
+                role === "superadmin" || role === "subadmin";
+
+            const destination =
+                requestedPath &&
+                    (isAdmin
+                        ? requestedPath.startsWith("/admin")
+                        : !requestedPath.startsWith("/admin"))
+                    ? requestedPath
+                    : defaultDashboard;
+
+            navigate(destination, { replace: true });
 
         } catch (err) {
             setError(err.message || "Login failed");
@@ -59,12 +118,10 @@ function Login() {
         }
     };
 
+
     // Google OAuth login
     const handleGoogleLogin = () => {
-        const API_URL = import.meta.env.VITE_API_URL;
-
-        window.location.href = `${API_URL}/api/auth/google`;
-
+        window.location.href = `${API_ORIGIN}/api/auth/google`;
     };
 
     const highlights = [

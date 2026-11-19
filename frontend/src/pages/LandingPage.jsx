@@ -307,9 +307,6 @@ export default function LandingPage() {
       <section id="home" className="bg-gradient-to-b from-orange-50/50 to-white pb-20 pt-6">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-5 pb-8 pt-14 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:pt-20">
           <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full bg-orange-100 px-4 py-1.5 text-xs font-semibold text-orange-700">
-              ⚡ Build Your Business Website in Minutes
-            </div>
             <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
               Your Business.
               <br />

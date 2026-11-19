@@ -1,45 +1,56 @@
+
 const jwt = require("jsonwebtoken");
 
+const getToken = (req) => {
+    // New authentication method: HTTP-only cookie
+    if (req.cookies?.token) {
+        return req.cookies.token;
+    }
+
+    // Temporary backward compatibility: Bearer token
+    const authHeader = req.headers.authorization;
+
+    if (authHeader?.startsWith("Bearer ")) {
+        return authHeader.split(" ")[1];
+    }
+
+    return null;
+};
+
 const verifyToken = (req, res, next) => {
-  const authHeader = req.headers.authorization;
+    const token = getToken(req);
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ success: false, message: "Not authorized, no token" });
-  }
-
-  try {
-    const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
-    // Support both `id` (regular login/signup) and `userId` (Google OAuth)
-    req.user = { id: decoded.id || decoded.userId };
-
-    if (!req.user.id) {
-      return res.status(401).json({ success: false, message: "Not authorized, invalid token payload" });
+    if (!token) {
+        return res.status(401).json({
+            success: false,
+            message: "Not authorized, no token",
+        });
     }
 
-    next();
-  } catch (error) {
-    return res.status(401).json({ success: false, message: "Not authorized, token invalid or expired" });
-  }
-};
-
-const protect = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
-      token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = { id: decoded.id || decoded.userId };
-      next();
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
-    }
-  }
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-  if (!token) {
-    return res.status(401).json({ message: 'Not authorized, no token' });
-  }
+        req.user = {
+            id: decoded.id || decoded.userId,
+        };
+
+        if (!req.user.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid token payload",
+            });
+        }
+
+        next();
+    } catch (error) {
+        return res.status(401).json({
+            success: false,
+            message: "Token invalid or expired",
+        });
+    }
 };
+
+// Keep protect for existing routes that may use it.
+const protect = verifyToken;
 
 module.exports = { verifyToken, protect };

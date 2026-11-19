@@ -574,7 +574,7 @@ export default function Templates() {
       <Navbar activeLink="templates" />
 
       {/* MARKETPLACE */}
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-16">
+      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:py-8">
 
         {/* Heading */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">

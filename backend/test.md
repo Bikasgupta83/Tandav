@@ -4,20 +4,51 @@ Backend file structures
 
 backend/
 ├── config/
-│   └── db.js                 # MongoDB connection setup (Mongoose)
+│   |── db.js 
+|   |__ passport.js    
+|            
 ├── controllers/
-│   └── configController.js   # Business logic for fetching and auto-saving template configs
+│   |── configController.js   
+|   |__ authController.js
+|   |__ googleAuthController.js
+|   |__ publicController.js
+|   |__ teamController.js
+|   |__ uploadController.js
+|
 ├── middleware/
-│   └── authMiddleware.js     # JWT verification middleware for user/tenant authentication
+│   |── authMiddleware.js    
+|   |__ errorHandler.js
+|   |__ rbacMiddleware.js
+|   
 ├── models/
-│   └── StoreConfig.js        # Mongoose schema for Navbar, Hero, and Products configuration
+│   |── StoreConfig.js  
+|   |__ ActivityLog.js
+|   |__ GoogleAuthCode.js
+|   |__ StoreMember.js
+|   |__ User.js
+|         
 ├── routes/
-│   └── configRoutes.js       # Express routes for template configuration endpoints
-├── .env                      # Environment variables (PORT, MONGO_URI, JWT_SECRET)
-├── .env.example              # Sample environment template
-├── .gitignore                # Files/folders to ignore (node_modules, .env)
-├── package.json              # Project dependencies and scripts
-└── server.js                 # Application entry point and server initialization
+│   |── configRoutes.js    
+|   |__ authRoutes.js
+|   |__ publicRoutes.js
+|   |__ teamRoutes.js
+|   |__ uploadRoutes.js
+|
+|__ tests
+|   |__ fakeDb.js
+|   |__ run.js
+|
+|__ utils
+|   |__ rateLimit.js
+|   |__ sanitize.js
+|   
+├── .env                      
+├── .env.example              
+├── .gitignore                
+├── package.json              
+|── server.js  
+|__ app.js               
+|__ package-lock.json
 
 */
 

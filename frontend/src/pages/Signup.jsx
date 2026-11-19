@@ -1,14 +1,11 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Link,
-    Navigate,
     useNavigate,
 } from "react-router-dom";
 
 import {
     apiFetch,
-    getToken,
     saveSession,
 } from "../utils/api";
 
@@ -23,13 +20,35 @@ function Signup() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
-
+    const [checkingSession, setCheckingSession] = useState(true);
     const navigate = useNavigate();
 
-    // Redirect if already logged in
-    if (getToken()) {
-        return <Navigate to="/dashboard" replace />;
-    }
+    useEffect(() => {
+        let isMounted = true;
+
+        const checkSession = async () => {
+            try {
+                await apiFetch("/auth/me");
+
+                if (isMounted) {
+                    navigate("/dashboard", { replace: true });
+                }
+            } catch (error) {
+
+            } finally {
+                if (isMounted) {
+                    setCheckingSession(false);
+                }
+            }
+        };
+
+        checkSession();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [navigate]);
+
 
     // Update form fields
     const update = (key) => (e) => {
@@ -53,11 +72,9 @@ function Signup() {
                 auth: false,
             });
 
-            saveSession(data.token, data.user);
+            saveSession(data.user);
 
-            navigate("/dashboard", {
-                replace: true,
-            });
+            navigate("/dashboard", { replace: true });
 
         } catch (err) {
             setError(err.message || "Signup failed");
@@ -72,8 +89,16 @@ function Signup() {
         "Secure & Reliable",
     ];
 
-    const inputClass =
-        "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-orange-600/10";
+    const inputClass = "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-orange-600/10";
+
+    if (checkingSession) {
+        return (
+            <div className="min-h-screen flex items-center justify-center">
+                <p className="text-gray-500">Checking authentication...</p>
+            </div>
+        );
+    }
+
 
     return (
         <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white font-sans antialiased text-slate-800">

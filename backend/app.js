@@ -7,6 +7,7 @@ const cors = require("cors");
 const fs = require("fs");
 const passport = require("passport");
 const teamRoutes = require("./routes/teamRoutes");
+const cookieParser = require("cookie-parser");
 
 // Load environment variables first
 dotenv.config({ quiet: true });
@@ -64,6 +65,7 @@ app.use(
             error.status = 403;
             return callback(error);
         },
+        credentials: true,
     })
 );
 
@@ -95,6 +97,7 @@ app.use("/api/upload", uploadRoutes);
 
 // ---------- Request body parser ----------
 app.use(express.json({ limit: "2mb" }));
+app.use(cookieParser());
 
 // ---------- API routes ----------
 app.use("/api/auth", authRoutes);

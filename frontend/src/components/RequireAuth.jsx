@@ -1,13 +1,69 @@
-// src/components/RequireAuth.jsx
-//
-// Sends visitors without a login token to /login (and brings them back afterwards).
 
+import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { getToken } from "../utils/api";
+import { apiFetch } from "../utils/api";
 
-function RequireAuth({ children }) {
+function RequireAuth({ children, allowedRoles }) {
     const location = useLocation();
-    if (!getToken()) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+
+    const [user, setUser] = useState(null);
+    const [checking, setChecking] = useState(true);
+
+    useEffect(() => {
+        let isActive = true;
+
+        const checkAuthentication = async () => {
+            try {
+                const data = await apiFetch("/auth/me");
+
+                if (isActive) {
+                    setUser(data.user);
+                }
+            } catch (error) {
+                if (isActive) {
+                    setUser(null);
+                }
+            } finally {
+                if (isActive) {
+                    setChecking(false);
+                }
+            }
+        };
+
+        checkAuthentication();
+
+        return () => {
+            isActive = false;
+        };
+    }, []);
+
+    if (checking) {
+        return (
+            <div className="min-h-screen flex items-center justify-center">
+                <p className="text-gray-500 text-sm">
+                    Checking authentication...
+                </p>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <Navigate
+                to="/login"
+                replace
+                state={{ from: location.pathname }}
+            />
+        );
+    }
+
+    if (
+        allowedRoles &&
+        !allowedRoles.includes(user.role || "user")
+    ) {
+        return <Navigate to="/dashboard" replace />;
+    }
+
     return children;
 }
 

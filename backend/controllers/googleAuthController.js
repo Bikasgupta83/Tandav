@@ -1,8 +1,11 @@
+
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 
 const User = require("../models/User");
 const GoogleAuthCode = require("../models/GoogleAuthCode");
+
+const { setAuthCookie } = require("../utils/authCookie");
 
 // Step 1: Google authentication callback
 const googleAuthCallback = async (req, res) => {
@@ -22,7 +25,7 @@ const googleAuthCallback = async (req, res) => {
         // Generate a secure one-time authorization code
         const authCode = crypto.randomBytes(32).toString("hex");
 
-        // Hash the code before storing it in MongoDB
+        // Hash the code before storing it
         const codeHash = crypto
             .createHash("sha256")
             .update(authCode)
@@ -35,7 +38,6 @@ const googleAuthCallback = async (req, res) => {
             expiresAt: new Date(Date.now() + 2 * 60 * 1000),
         });
 
-        // Redirect the user to the React callback page
         const frontendUrl = process.env.FRONTEND_URL.replace(/\/$/, "");
 
         return res.redirect(
@@ -55,9 +57,9 @@ const googleAuthCallback = async (req, res) => {
 // Step 2: Exchange authorization code for JWT
 const exchangeGoogleCode = async (req, res) => {
     try {
-        const { code } = req.body;
+        const { code } = req.body || {};
 
-        if (!code) {
+        if (!code || typeof code !== "string") {
             return res.status(400).json({
                 success: false,
                 message: "Authorization code is required.",
@@ -71,7 +73,6 @@ const exchangeGoogleCode = async (req, res) => {
             .digest("hex");
 
         // Find and delete the code atomically
-        // It can only be used once
         const authCode = await GoogleAuthCode.findOneAndDelete({
             codeHash,
             expiresAt: { $gt: new Date() },
@@ -101,10 +102,12 @@ const exchangeGoogleCode = async (req, res) => {
             { expiresIn: "7d" }
         );
 
+        // Store JWT in HTTP-only cookie
+        setAuthCookie(res, token);
+
         return res.status(200).json({
             success: true,
             message: "Google login successful.",
-            token,
             user: {
                 id: user._id,
                 name: user.name,

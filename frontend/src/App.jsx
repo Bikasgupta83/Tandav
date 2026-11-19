@@ -12,8 +12,6 @@ import GoogleCallback from "./pages/GoogleCallback";
 import TemplateEditor from "./Editor/TemplateEditor";
 import LandingPage from "./pages/LandingPage";
 
-import { getToken } from "./utils/api";
-
 // Business Dashboard
 import DashboardLayout from "./components/BusinessDashboard/DashboardLayout";
 import Overview from "./pages/BusinessDashboard/Overview";
@@ -21,6 +19,7 @@ import Overview from "./pages/BusinessDashboard/Overview";
 import WebsiteOverview from "./pages/BusinessDashboard/Website/WebsiteOverview";
 import Pages from "./pages/BusinessDashboard/Website/Pages";
 import Domain from "./pages/BusinessDashboard/Website/Domain";
+import ManagePages from "./pages/BusinessDashboard/Website/ManagePages";
 
 import Products from "./pages/BusinessDashboard/Products/Products";
 import AddProduct from "./pages/BusinessDashboard/Products/AddProduct";
@@ -49,36 +48,39 @@ import ProfileSettings from "./pages/BusinessDashboard/Settings/ProfileSettings"
 import SecuritySettings from "./pages/BusinessDashboard/Settings/SecuritySettings";
 
 import Support from "./pages/BusinessDashboard/Support/Support";
-import ManagePages from "./pages/BusinessDashboard/Website/ManagePages";
+
+// Public Pages
 import TemplatePreviewPage from "./pages/TemplatePreview";
 import Templates from "./pages/Templates";
 import Pricing from "./pages/Pricing";
 import About from "./pages/About";
 
-export default function App() {
-    const isAuthenticated = Boolean(getToken());
+// Super Admin
+import SuperAdminLayout from "./admin/layouts/SuperAdminLayout";
+import Dashboard from "./admin/pages/Dashboard";
+import SubAdminList from "./admin/pages/SubAdmins/SubAdminList";
+import SubAdminForm from "./admin/pages/SubAdmins/SubAdminForm";
+import Permissions from "./admin/pages/Permissions";
+import SubAdminDetails from "./admin/pages/SubAdmins/SubAdminDetails";
+import Users from "./admin/pages/Users";
 
+export default function App() {
     return (
         <Routes>
 
             {/* Public Landing Page */}
-            <Route
-                path="/"
-                element={
-                    isAuthenticated
-                        ? <Navigate to="/dashboard" replace />
-                        : <LandingPage />
-                }
-            />
+            <Route path="/" element={<LandingPage />} />
 
             {/* Public Marketing & Discovery Pages */}
-            <Route path="/" element={<LandingPage />} />
             <Route path="/templates" element={<Templates />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/about" element={<About />} />
 
-            {/* Unauthenticated Live Template Preview Sandbox */}
-            <Route path="/templates/preview/:templateId" element={<TemplatePreviewPage />} />
+            {/* Public Template Preview */}
+            <Route
+                path="/templates/preview/:templateId"
+                element={<TemplatePreviewPage />}
+            />
 
             {/* Authentication */}
             <Route path="/login" element={<Login />} />
@@ -89,6 +91,44 @@ export default function App() {
                 path="/auth/google/callback"
                 element={<GoogleCallback />}
             />
+
+            {/* Super Admin / Sub Admin Routes */}
+            <Route
+                path="/admin"
+                element={
+                    <RequireAuth allowedRoles={["superadmin", "subadmin"]}>
+                        <SuperAdminLayout />
+                    </RequireAuth>
+                }
+            >
+                <Route
+                    index
+                    element={<Navigate to="dashboard" replace />}
+                />
+
+                <Route path="dashboard" element={<Dashboard />} />
+
+                <Route path="sub-admins" element={<SubAdminList />} />
+
+                <Route
+                    path="sub-admins/create"
+                    element={<SubAdminForm />}
+                />
+
+                <Route path="permissions" element={<Permissions />} />
+
+                <Route
+                    path="sub-admins/view/:id"
+                    element={<SubAdminDetails />}
+                />
+
+                <Route
+                    path="sub-admins/edit/:id"
+                    element={<SubAdminForm />}
+                />
+
+                <Route path="users" element={<Users />} />
+            </Route>
 
             {/* Protected Business Dashboard */}
             <Route
@@ -105,7 +145,10 @@ export default function App() {
                 <Route path="website" element={<WebsiteOverview />} />
                 <Route path="website/pages" element={<Pages />} />
                 <Route path="website/domain" element={<Domain />} />
-                <Route path="website/manage-pages" element={<ManagePages />} />
+                <Route
+                    path="website/manage-pages"
+                    element={<ManagePages />}
+                />
 
                 {/* Products */}
                 <Route path="products" element={<Products />} />
@@ -118,12 +161,18 @@ export default function App() {
 
                 {/* Customers */}
                 <Route path="customers" element={<Customers />} />
-                <Route path="customers/:id" element={<CustomerDetails />} />
+                <Route
+                    path="customers/:id"
+                    element={<CustomerDetails />}
+                />
 
                 {/* Marketing */}
                 <Route path="marketing" element={<Marketing />} />
                 <Route path="marketing/coupons" element={<Coupons />} />
-                <Route path="marketing/campaigns" element={<Campaigns />} />
+                <Route
+                    path="marketing/campaigns"
+                    element={<Campaigns />}
+                />
 
                 {/* Team Management */}
                 <Route path="team" element={<TeamManagement />} />
@@ -154,16 +203,12 @@ export default function App() {
                 {/* Support */}
                 <Route path="support" element={<Support />} />
 
-                {/* Dashboard fallback */}
+                {/* Dashboard Fallback */}
                 <Route
                     path="*"
                     element={<Navigate to="/dashboard" replace />}
                 />
             </Route>
-
-            {/* Existing Dashboard Route */}
-            {/* Keep this only if Dashboard.jsx is used for a different dashboard.
-                Otherwise, remove the old Dashboard component/import. */}
 
             {/* Template Editor */}
             <Route
