@@ -1,8 +1,11 @@
 
+// middleware/authMiddleware.js
+
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
 const getToken = (req) => {
-    // New authentication method: HTTP-only cookie
+    // HTTP-only cookie authentication
     if (req.cookies?.token) {
         return req.cookies.token;
     }
@@ -17,7 +20,8 @@ const getToken = (req) => {
     return null;
 };
 
-const verifyToken = (req, res, next) => {
+// Verify authentication and account status
+const verifyToken = async (req, res, next) => {
     const token = getToken(req);
 
     if (!token) {
@@ -30,27 +34,102 @@ const verifyToken = (req, res, next) => {
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        req.user = {
-            id: decoded.id || decoded.userId,
-        };
+        const userId = decoded.id || decoded.userId;
 
-        if (!req.user.id) {
+        if (!userId) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid token payload",
             });
         }
 
+        // Check whether the account still exists and is active
+        const user = await User.findById(userId).select("status");
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "User account not found",
+            });
+        }
+
+        if (user.status === "suspended") {
+            return res.status(403).json({
+                success: false,
+                message: "Your account has been suspended. Please contact support.",
+            });
+        }
+
+        if (user.status === "inactive") {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is inactive. Please contact support.",
+            });
+        }
+
+        req.user = {
+            id: userId,
+        };
+
         next();
     } catch (error) {
-        return res.status(401).json({
+        // Invalid or expired JWT
+        if (
+            error.name === "JsonWebTokenError" ||
+            error.name === "TokenExpiredError"
+        ) {
+            return res.status(401).json({
+                success: false,
+                message: "Token invalid or expired",
+            });
+        }
+
+        console.error("Authentication middleware error:", error);
+
+        return res.status(500).json({
             success: false,
-            message: "Token invalid or expired",
+            message: "Authentication verification failed",
         });
     }
 };
 
-// Keep protect for existing routes that may use it.
+// Verify whether the authenticated user is a Super Admin
+const requireSuperAdmin = async (req, res, next) => {
+    try {
+        const user = await User.findById(req.user.id).select("role");
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "User account not found",
+            });
+        }
+
+        if (user.role !== "superadmin") {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied. Super Admin permission required.",
+            });
+        }
+
+        req.admin = user;
+
+        next();
+    } catch (error) {
+        console.error("Super Admin authorization error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Authorization failed",
+        });
+    }
+};
+
+// Backward compatibility for existing routes
 const protect = verifyToken;
 
-module.exports = { verifyToken, protect };
+module.exports = {
+    verifyToken,
+    protect,
+    requireSuperAdmin,
+};

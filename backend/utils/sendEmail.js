@@ -1,6 +1,8 @@
+// utils/sendEmail.js
+
 const nodemailer = require("nodemailer");
 
-const sendEmail = async ({ to, subject, html, text }) => {
+const sendEmail = async ({ to, subject, html, text, attachments }) => {
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT) || 587,
@@ -17,6 +19,7 @@ const sendEmail = async ({ to, subject, html, text }) => {
     subject,
     text,
     html,
+    attachments: attachments || [],
   });
 };
 

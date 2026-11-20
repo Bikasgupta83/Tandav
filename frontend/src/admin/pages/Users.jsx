@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     Users as UsersIcon,
     UserCheck,
@@ -10,194 +10,422 @@ import {
     MoreVertical,
     Eye,
     Pencil,
-    ShieldBan,
-    Trash2,
     ChevronLeft,
     ChevronRight,
     Store,
+    Trash2,
+    X,
+    Mail,
+    CalendarDays,
+    ShieldCheck,
+    Globe,
+    Clock,
 } from "lucide-react";
 
-const initialUsers = [
-    {
-        id: 1,
-        name: "Rahul Sharma",
-        username: "rahulsharma",
-        email: "rahul@gmail.com",
-        stores: 2,
-        status: "Active",
-        joinedAt: "12 Nov 2026",
-    },
-    {
-        id: 2,
-        name: "Priya Patel",
-        username: "priyapatel",
-        email: "priya@gmail.com",
-        stores: 1,
-        status: "Active",
-        joinedAt: "10 Nov 2026",
-    },
-    {
-        id: 3,
-        name: "Amit Verma",
-        username: "amitverma",
-        email: "amit@gmail.com",
-        stores: 0,
-        status: "Inactive",
-        joinedAt: "08 Nov 2026",
-    },
-    {
-        id: 4,
-        name: "Sneha Joshi",
-        username: "snehajoshi",
-        email: "sneha@gmail.com",
-        stores: 3,
-        status: "Active",
-        joinedAt: "05 Nov 2026",
-    },
-    {
-        id: 5,
-        name: "Karan Mehta",
-        username: "karanmehta",
-        email: "karan@gmail.com",
-        stores: 1,
-        status: "Suspended",
-        joinedAt: "02 Nov 2026",
-    },
-    {
-        id: 6,
-        name: "Neha Singh",
-        username: "nehasingh",
-        email: "neha@gmail.com",
-        stores: 0,
-        status: "Inactive",
-        joinedAt: "28 Oct 2026",
-    },
-    {
-        id: 7,
-        name: "Vikram Desai",
-        username: "vikramdesai",
-        email: "vikram@gmail.com",
-        stores: 2,
-        status: "Active",
-        joinedAt: "25 Oct 2026",
-    },
-    {
-        id: 8,
-        name: "Anjali Rao",
-        username: "anjalirao",
-        email: "anjali@gmail.com",
-        stores: 1,
-        status: "Active",
-        joinedAt: "20 Oct 2026",
-    },
-];
+import { apiFetch } from "../../utils/api";
+
+const USERS_PER_PAGE = 5;
 
 const Users = () => {
-    const [users, setUsers] = useState(initialUsers);
+    // Users fetched from MongoDB
+    const [users, setUsers] = useState([]);
+
+    // Dashboard statistics
+    const [stats, setStats] = useState({
+        totalUsers: 0,
+        activeUsers: 0,
+        inactiveUsers: 0,
+        suspendedUsers: 0,
+    });
+
+    // Search and filters
     const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("All");
-    const [openMenu, setOpenMenu] = useState(null);
-    const [currentPage, setCurrentPage] = useState(1);
-
-    const usersPerPage = 5;
-
-    // Summary calculations
-    const totalUsers = users.length;
-
-    const activeUsers = users.filter(
-        (user) => user.status === "Active"
-    ).length;
-
-    const inactiveUsers = users.filter(
-        (user) => user.status === "Inactive"
-    ).length;
-
-    const suspendedUsers = users.filter(
-        (user) => user.status === "Suspended"
-    ).length;
-
-    // Search and filtering
-    const filteredUsers = useMemo(() => {
-        return users.filter((user) => {
-            const searchValue = search.toLowerCase();
-
-            const matchesSearch =
-                user.name.toLowerCase().includes(searchValue) ||
-                user.email.toLowerCase().includes(searchValue) ||
-                user.username.toLowerCase().includes(searchValue);
-
-            const matchesStatus =
-                statusFilter === "All" ||
-                user.status === statusFilter;
-
-            return matchesSearch && matchesStatus;
-        });
-    }, [users, search, statusFilter]);
+    const [statusFilter, setStatusFilter] = useState("all");
 
     // Pagination
-    const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pagination, setPagination] = useState({
+        currentPage: 1,
+        limit: USERS_PER_PAGE,
+        totalUsers: 0,
+        totalPages: 0,
+    });
 
-    const startIndex = (currentPage - 1) * usersPerPage;
+    // UI states
+    const [openMenu, setOpenMenu] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [actionLoading, setActionLoading] = useState(null);
+    const [actionMessage, setActionMessage] = useState({
+        type: "",
+        text: "",
+    });
 
-    const currentUsers = filteredUsers.slice(
-        startIndex,
-        startIndex + usersPerPage
-    );
+    // View User Details drawer
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [userDetails, setUserDetails] = useState(null);
+    const [detailsLoading, setDetailsLoading] = useState(false);
+    const [detailsError, setDetailsError] = useState("");
 
-    // Update user status
-    const handleStatusChange = (id, newStatus) => {
-        setUsers((prevUsers) =>
-            prevUsers.map((user) =>
-                user.id === id
-                    ? { ...user, status: newStatus }
-                    : user
-            )
-        );
+    // Edit User
+    const [isEditing, setIsEditing] = useState(false);
+    const [editForm, setEditForm] = useState({
+        name: "",
+        username: "",
+        email: "",
+        status: "active",
+    });
+    const [editSaving, setEditSaving] = useState(false);
 
-        setOpenMenu(null);
-    };
+    // Fetch users from backend
+    useEffect(() => {
+        let cancelled = false;
 
-    // Delete user
-    const handleDelete = (id) => {
-        const confirmDelete = window.confirm(
-            "Are you sure you want to delete this user?"
-        );
+        const fetchUsers = async () => {
+            try {
+                setLoading(true);
+                setError("");
 
-        if (!confirmDelete) return;
+                const params = new URLSearchParams({
+                    search,
+                    status: statusFilter,
+                    page: String(currentPage),
+                    limit: String(USERS_PER_PAGE),
+                });
 
-        setUsers((prevUsers) =>
-            prevUsers.filter((user) => user.id !== id)
-        );
+                const response = await apiFetch(
+                    `/admin/users?${params.toString()}`
+                );
 
-        setOpenMenu(null);
-    };
+                if (cancelled) return;
 
-    // Reset pagination when filters change
+                setUsers(response.data || []);
+
+                setStats({
+                    totalUsers: response.stats?.totalUsers || 0,
+                    activeUsers: response.stats?.activeUsers || 0,
+                    inactiveUsers: response.stats?.inactiveUsers || 0,
+                    suspendedUsers: response.stats?.suspendedUsers || 0,
+                });
+
+                setPagination(response.pagination || {
+                    currentPage: 1,
+                    limit: USERS_PER_PAGE,
+                    totalUsers: 0,
+                    totalPages: 0,
+                });
+
+            } catch (err) {
+                if (cancelled) return;
+
+                console.error("Fetch Users Error:", err);
+
+                setError(
+                    err.message || "Failed to fetch users. Please try again."
+                );
+
+                setUsers([]);
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        fetchUsers();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [search, statusFilter, currentPage, refreshKey]);
+
+    // Search handler
     const handleSearchChange = (value) => {
         setSearch(value);
         setCurrentPage(1);
+        setOpenMenu(null);
     };
 
+    // Status filter handler
     const handleFilterChange = (value) => {
         setStatusFilter(value);
         setCurrentPage(1);
+        setOpenMenu(null);
     };
 
+    // Fetch and display selected user's details
+    const handleViewDetails = async (user, startEditing = false) => {
+        setSelectedUser(user);
+        setUserDetails(null);
+        setDetailsError("");
+        setDetailsLoading(true);
+        setIsEditing(false);
+
+        try {
+            const response = await apiFetch(`/admin/users/${user._id}`);
+
+            const fetchedUser = response.data.user;
+
+            setUserDetails(response.data);
+            setSelectedUser(fetchedUser);
+
+            if (startEditing) {
+                setEditForm({
+                    name: fetchedUser.name || "",
+                    username: fetchedUser.username || "",
+                    email: fetchedUser.email || "",
+                    status: fetchedUser.status || "active",
+                });
+
+                setIsEditing(true);
+            }
+        } catch (error) {
+            setDetailsError(error.message || "Failed to load user details.");
+        } finally {
+            setDetailsLoading(false);
+        }
+    };
+
+    const handleStartEdit = () => {
+        if (!drawerUser) return;
+
+        setEditForm({
+            name: drawerUser.name || "",
+            username: drawerUser.username || "",
+            email: drawerUser.email || "",
+            status: drawerUser.status || "active",
+        });
+
+        setIsEditing(true);
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+        setEditForm({
+            name: "",
+            username: "",
+            email: "",
+            status: "active",
+        });
+    };
+
+    const handleEditChange = (e) => {
+        const { name, value } = e.target;
+
+        setEditForm((prev) => ({
+            ...prev,
+            [name]: value,
+        }));
+    };
+
+    const handleSaveEdit = async (e) => {
+        e.preventDefault();
+
+        if (!drawerUser?._id) return;
+
+        try {
+            setEditSaving(true);
+            setActionMessage("");
+
+            const response = await apiFetch(
+                `/admin/users/${drawerUser._id}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(editForm),
+                }
+            );
+
+            const updatedUser =
+                response.data?.user ||
+                response.data ||
+                editForm;
+
+            setSelectedUser(updatedUser);
+
+            setUserDetails((prev) => ({
+                ...prev,
+                user: updatedUser,
+            }));
+
+            setIsEditing(false);
+            setActionMessage("User details updated successfully.");
+
+            setRefreshKey((prev) => prev + 1);
+        } catch (error) {
+            setActionMessage(
+                error.message || "Failed to update user details."
+            );
+        } finally {
+            setEditSaving(false);
+        }
+    };
+
+    // Close details drawer
+    const closeDetailsDrawer = () => {
+        setSelectedUser(null);
+        setUserDetails(null);
+        setDetailsError("");
+        setIsEditing(false);
+    };
+
+    // Format date and time
+    const formatDateTime = (date) => {
+        if (!date) return "—";
+
+        return new Date(date).toLocaleString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    };
+
+    const handleAccountAction = async (user, action) => {
+        const actionConfig = {
+            suspend: {
+                endpoint: `/admin/users/${user._id}/suspend`,
+                method: "PATCH",
+                confirmation: `Are you sure you want to suspend ${user.name}? They will lose access to their account.`,
+                success: `${user.name} has been suspended successfully.`,
+            },
+            reactivate: {
+                endpoint: `/admin/users/${user._id}/reactivate`,
+                method: "PATCH",
+                confirmation: `Are you sure you want to reactivate ${user.name}?`,
+                success: `${user.name} has been reactivated successfully.`,
+            },
+            delete: {
+                endpoint: `/admin/users/${user._id}`,
+                method: "DELETE",
+                confirmation: `PERMANENTLY DELETE ${user.name}?\n\nThis will also delete their associated storefront configurations. This action cannot be undone.`,
+                success: `${user.name} and their associated stores have been deleted.`,
+            },
+        };
+
+        const config = actionConfig[action];
+
+        if (!config) return;
+
+        const confirmed = window.confirm(config.confirmation);
+
+        if (!confirmed) return;
+
+        try {
+            setActionLoading(user._id);
+            setActionMessage({ type: "", text: "" });
+            setOpenMenu(null);
+
+            await apiFetch(config.endpoint, {
+                method: config.method,
+            });
+
+            setActionMessage({
+                type: "success",
+                text: config.success,
+            });
+
+            // Keep the details drawer updated after account actions
+            if (action === "delete") {
+                closeDetailsDrawer();
+            } else {
+                const updatedStatus =
+                    action === "suspend" ? "suspended" : "active";
+
+                setSelectedUser((prev) =>
+                    prev?._id === user._id
+                        ? { ...prev, status: updatedStatus }
+                        : prev
+                );
+
+                setUserDetails((prev) =>
+                    prev
+                        ? {
+                            ...prev,
+                            user: {
+                                ...prev.user,
+                                status: updatedStatus,
+                            },
+                        }
+                        : prev
+                );
+            }
+
+            // If deleting the last user on this page,
+            // move back one page.
+            if (action === "delete" && users.length === 1 && currentPage > 1) {
+                setCurrentPage((prev) => prev - 1);
+            } else {
+                setRefreshKey((prev) => prev + 1);
+            }
+
+        } catch (err) {
+            console.error(`${action} User Error:`, err);
+
+            setActionMessage({
+                type: "error",
+                text: err.message || `Failed to ${action} user. Please try again.`,
+            });
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
+
+    // Format MongoDB date
+    const formatDate = (date) => {
+        if (!date) return "—";
+
+        return new Date(date).toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+        });
+    };
+
+    // Status badge styling
     const getStatusStyle = (status) => {
-        switch (status) {
-            case "Active":
+        switch (status?.toLowerCase()) {
+            case "active":
                 return "bg-green-50 text-green-700";
 
-            case "Inactive":
+            case "inactive":
                 return "bg-gray-100 text-gray-600";
 
-            case "Suspended":
+            case "suspended":
                 return "bg-red-50 text-red-700";
 
             default:
                 return "bg-gray-100 text-gray-600";
         }
     };
+
+    const getStatusLabel = (status) => {
+        return status
+            ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+            : "Active";
+    };
+
+    // Pagination information
+    const totalPages = pagination.totalPages;
+    const totalUsers = pagination.totalUsers;
+
+    const startIndex =
+        totalUsers === 0
+            ? 0
+            : (currentPage - 1) * USERS_PER_PAGE + 1;
+
+    const endIndex = Math.min(
+        currentPage * USERS_PER_PAGE,
+        totalUsers
+    );
+
+    const drawerUser = userDetails?.user || selectedUser;
+    const associatedStores = userDetails?.stores || [];
 
     return (
         <div className="space-y-7">
@@ -218,33 +446,45 @@ const Users = () => {
 
                 <SummaryCard
                     title="Total Users"
-                    value={totalUsers}
+                    value={stats.totalUsers}
                     icon={UsersIcon}
                     iconStyle="bg-orange-50 text-orange-600"
                 />
 
                 <SummaryCard
                     title="Active Users"
-                    value={activeUsers}
+                    value={stats.activeUsers}
                     icon={UserCheck}
                     iconStyle="bg-green-50 text-green-600"
                 />
 
                 <SummaryCard
                     title="Inactive Users"
-                    value={inactiveUsers}
+                    value={stats.inactiveUsers}
                     icon={UserX}
                     iconStyle="bg-gray-100 text-gray-600"
                 />
 
                 <SummaryCard
                     title="Suspended Users"
-                    value={suspendedUsers}
+                    value={stats.suspendedUsers}
                     icon={Ban}
                     iconStyle="bg-red-50 text-red-600"
                 />
 
             </div>
+
+            {actionMessage.text && (
+                <div
+                    className={`p-4 rounded-xl border text-sm ${actionMessage.type === "success"
+                        ? "bg-green-50 border-green-200 text-green-700"
+                        : "bg-red-50 border-red-200 text-red-700"
+                        }`}
+                >
+                    {actionMessage.text}
+                </div>
+            )}
+
 
             {/* User Table */}
             <div className="bg-white border border-gray-200 rounded-2xl">
@@ -298,10 +538,10 @@ const Users = () => {
                                     }
                                     className="w-full sm:w-40 pl-9 pr-3 py-2.5 text-sm border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-orange-100 focus:border-orange-400 bg-white"
                                 >
-                                    <option value="All">All Status</option>
-                                    <option value="Active">Active</option>
-                                    <option value="Inactive">Inactive</option>
-                                    <option value="Suspended">Suspended</option>
+                                    <option value="all">All Status</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="suspended">Suspended</option>
                                 </select>
                             </div>
 
@@ -346,133 +586,164 @@ const Users = () => {
 
                         <tbody className="divide-y divide-gray-100">
 
-                            {currentUsers.length > 0 ? (
-                                currentUsers.map((user) => (
-                                    <tr
-                                        key={user.id}
-                                        className="hover:bg-gray-50/70"
-                                    >
+                            {loading ? (
+                                <tr>
+                                    <td colSpan="6" className="px-5 py-12 text-center">
+                                        <div className="flex flex-col items-center gap-3">
+                                            <div className="w-7 h-7 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
 
-                                        <td className="px-5 py-4">
-                                            <div>
-                                                <p className="text-sm font-medium text-gray-900">
-                                                    {user.name}
-                                                </p>
+                                            <p className="text-sm text-gray-500">
+                                                Loading users...
+                                            </p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ) : error ? (
+                                <tr>
+                                    <td colSpan="6" className="px-5 py-12 text-center">
+                                        <p className="text-sm font-medium text-red-600">
+                                            {error}
+                                        </p>
+                                    </td>
+                                </tr>
+                            ) : users.length > 0 ? (
+                                users.map((user) => {
+                                    const userId = user._id;
 
-                                                <p className="text-xs text-gray-500 mt-1">
-                                                    {user.email}
-                                                </p>
-                                            </div>
-                                        </td>
+                                    return (
+                                        <tr
+                                            key={userId}
+                                            className="hover:bg-gray-50/70"
+                                        >
 
-                                        <td className="px-5 py-4">
-                                            <span className="text-sm text-gray-600">
-                                                @{user.username}
-                                            </span>
-                                        </td>
+                                            <td className="px-5 py-4">
+                                                <div>
+                                                    <p className="text-sm font-medium text-gray-900">
+                                                        {user.name}
+                                                    </p>
 
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-2 text-sm text-gray-600">
-                                                <Store size={15} className="text-gray-400" />
-                                                {user.stores}
-                                            </div>
-                                        </td>
-
-                                        <td className="px-5 py-4 text-sm text-gray-600">
-                                            {user.joinedAt}
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(user.status)}`}>
-                                                {user.status}
-                                            </span>
-                                        </td>
-
-                                        <td className="px-5 py-4 text-right relative">
-
-                                            <button
-                                                onClick={() =>
-                                                    setOpenMenu(
-                                                        openMenu === user.id
-                                                            ? null
-                                                            : user.id
-                                                    )
-                                                }
-                                                className="p-2 rounded-lg hover:bg-gray-100 text-gray-500"
-                                            >
-                                                <MoreVertical size={18} />
-                                            </button>
-
-                                            {openMenu === user.id && (
-                                                <div className="absolute right-10 top-12 z-20 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-2">
-
-                                                    <button
-                                                        onClick={() => {
-                                                            alert(`View details of ${user.name}`);
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-                                                    >
-                                                        <Eye size={16} />
-                                                        View Details
-                                                    </button>
-
-                                                    <button
-                                                        onClick={() => {
-                                                            alert(`Edit ${user.name}`);
-                                                            setOpenMenu(null);
-                                                        }}
-                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-                                                    >
-                                                        <Pencil size={16} />
-                                                        Edit User
-                                                    </button>
-
-                                                    {user.status !== "Suspended" ? (
-                                                        <button
-                                                            onClick={() =>
-                                                                handleStatusChange(
-                                                                    user.id,
-                                                                    "Suspended"
-                                                                )
-                                                            }
-                                                            className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                                                        >
-                                                            <ShieldBan size={16} />
-                                                            Suspend User
-                                                        </button>
-                                                    ) : (
-                                                        <button
-                                                            onClick={() =>
-                                                                handleStatusChange(
-                                                                    user.id,
-                                                                    "Active"
-                                                                )
-                                                            }
-                                                            className="flex items-center gap-2 w-full px-4 py-2 text-sm text-green-600 hover:bg-green-50"
-                                                        >
-                                                            <UserCheck size={16} />
-                                                            Reactivate User
-                                                        </button>
-                                                    )}
-
-                                                    <button
-                                                        onClick={() =>
-                                                            handleDelete(user.id)
-                                                        }
-                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                                                    >
-                                                        <Trash2 size={16} />
-                                                        Delete User
-                                                    </button>
-
+                                                    <p className="text-xs text-gray-500 mt-1">
+                                                        {user.email}
+                                                    </p>
                                                 </div>
-                                            )}
+                                            </td>
 
-                                        </td>
+                                            <td className="px-5 py-4">
+                                                <span className="text-sm text-gray-600">
+                                                    @{user.username}
+                                                </span>
+                                            </td>
 
-                                    </tr>
-                                ))
+                                            <td className="px-5 py-4">
+                                                <div className="flex items-center gap-2 text-sm text-gray-600">
+                                                    <Store
+                                                        size={15}
+                                                        className="text-gray-400"
+                                                    />
+                                                    {user.stores ?? 0}
+                                                </div>
+                                            </td>
+
+                                            <td className="px-5 py-4 text-sm text-gray-600">
+                                                {formatDate(user.joinedAt)}
+                                            </td>
+
+                                            <td className="px-5 py-4">
+                                                <span
+                                                    className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(user.status)}`}
+                                                >
+                                                    {getStatusLabel(user.status)}
+                                                </span>
+                                            </td>
+
+                                            <td className="px-5 py-4 text-right relative">
+
+                                                <button
+                                                    onClick={() =>
+                                                        setOpenMenu(
+                                                            openMenu === userId
+                                                                ? null
+                                                                : userId
+                                                        )
+                                                    }
+                                                    className="p-2 rounded-lg hover:bg-gray-100 text-gray-500"
+                                                >
+                                                    <MoreVertical size={18} />
+                                                </button>
+
+                                                {openMenu === userId && (
+                                                    <div className="absolute right-10 top-12 z-100 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-2">
+
+                                                        <button
+                                                            onClick={() => handleViewDetails(user)}
+                                                            className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+                                                        >
+                                                            <Eye size={16} />
+                                                            View Details
+                                                        </button>
+
+                                                        <button
+                                                            onClick={() => {
+                                                                setOpenMenu(null);
+                                                                handleViewDetails(user, true);
+                                                            }}
+                                                            className="flex items-center gap-2 w-full p-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg"
+                                                        >
+                                                            <Pencil size={16} />
+                                                            Edit User
+                                                        </button>
+
+
+                                                        <div className="border-t border-gray-100 my-2" />
+
+                                                        {user.role !== "superadmin" && (
+                                                            <>
+                                                                {user.status === "suspended" ? (
+                                                                    <button
+                                                                        disabled={actionLoading === userId}
+                                                                        onClick={() => handleAccountAction(user, "reactivate")}
+                                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-green-700 hover:bg-green-50 disabled:opacity-50"
+                                                                    >
+                                                                        <UserCheck size={16} />
+                                                                        {actionLoading === userId ? "Processing..." : "Reactivate User"}
+                                                                    </button>
+                                                                ) : (
+                                                                    <button
+                                                                        disabled={actionLoading === userId}
+                                                                        onClick={() => handleAccountAction(user, "suspend")}
+                                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-orange-600 hover:bg-orange-50 disabled:opacity-50"
+                                                                    >
+                                                                        <Ban size={16} />
+                                                                        {actionLoading === userId ? "Processing..." : "Suspend User"}
+                                                                    </button>
+                                                                )}
+
+                                                                <button
+                                                                    disabled={actionLoading === userId}
+                                                                    onClick={() => handleAccountAction(user, "delete")}
+                                                                    className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                                                >
+                                                                    <Trash2 size={16} />
+                                                                    Delete User
+                                                                </button>
+                                                            </>
+                                                        )}
+
+                                                        {user.role === "superadmin" && (
+                                                            <p className="px-4 py-2 text-xs text-gray-400">
+                                                                Super Admin accounts are protected.
+                                                            </p>
+                                                        )}
+
+
+                                                    </div>
+                                                )}
+
+                                            </td>
+
+                                        </tr>
+                                    );
+                                })
                             ) : (
                                 <tr>
                                     <td
@@ -499,24 +770,529 @@ const Users = () => {
 
                     </table>
 
+
+                    {/* View User Details Drawer */}
+                    {selectedUser && (
+                        <div className="fixed inset-0 z-[100] flex justify-end">
+
+                            {/* Backdrop */}
+                            <button
+                                type="button"
+                                aria-label="Close user details"
+                                onClick={closeDetailsDrawer}
+                                className="absolute inset-0 bg-black/40"
+                            />
+
+                            {/* Drawer */}
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="user-details-title"
+                                className="relative z-10 flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+                            >
+
+                                {/* Drawer Header */}
+                                <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+                                    <div>
+                                        <h2
+                                            id="user-details-title"
+                                            className="text-lg font-bold text-gray-900"
+                                        >
+                                            {isEditing ? "Edit User" : "User Details"}
+                                        </h2>
+
+                                        <p className="mt-1 text-sm text-gray-500">
+                                            {isEditing
+                                                ? "Update the user's account information."
+                                                : "View account information and associated storefronts."}
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={closeDetailsDrawer}
+                                        className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                                    >
+                                        <X size={20} />
+                                    </button>
+                                </div>
+
+                                {/* Drawer Content */}
+                                <div className="flex-1 space-y-6 overflow-y-auto p-6">
+
+                                    {detailsLoading && (
+                                        <div className="flex items-center justify-center gap-3 py-10">
+                                            <div className="h-6 w-6 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+                                            <p className="text-sm text-gray-500">
+                                                Loading user details...
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {detailsError && (
+                                        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                            {detailsError}
+                                        </div>
+                                    )}
+
+                                    {drawerUser && !detailsLoading && (
+                                        <>
+                                            {/* User Profile */}
+                                            <section className="rounded-2xl border border-gray-200 p-5">
+                                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                                                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-xl font-bold text-orange-600">
+                                                        {drawerUser.name?.charAt(0)?.toUpperCase() || "U"}
+                                                    </div>
+
+                                                    <div className="min-w-0 flex-1">
+                                                        <h3 className="text-lg font-semibold text-gray-900">
+                                                            {drawerUser.name}
+                                                        </h3>
+
+                                                        <p className="mt-1 text-sm text-gray-500">
+                                                            @{drawerUser.username}
+                                                        </p>
+
+                                                        <div className="mt-3 flex flex-wrap gap-2">
+                                                            <span className={`rounded-full px-3 py-1 text-xs font-medium ${getStatusStyle(drawerUser.status)}`}>
+                                                                {getStatusLabel(drawerUser.status)}
+                                                            </span>
+
+                                                            <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700">
+                                                                {(drawerUser.role || "user").toUpperCase()}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </section>
+
+                                            {/* Account Information / Edit Form */}
+                                            <section>
+                                                <div className="mb-4 flex items-center gap-2">
+                                                    <UsersIcon size={18} className="text-orange-600" />
+
+                                                    <h3 className="font-semibold text-gray-900">
+                                                        {isEditing
+                                                            ? "Edit Account Information"
+                                                            : "Account Information"}
+                                                    </h3>
+                                                </div>
+
+                                                {isEditing ? (
+                                                    <form
+                                                        id="edit-user-form"
+                                                        onSubmit={handleSaveEdit}
+                                                        className="space-y-4"
+                                                    >
+                                                        {/* Full Name */}
+                                                        <div>
+                                                            <label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                Full Name
+                                                            </label>
+
+                                                            <input
+                                                                type="text"
+                                                                name="name"
+                                                                value={editForm.name}
+                                                                onChange={handleEditChange}
+                                                                required
+                                                                maxLength={80}
+                                                                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                                                                placeholder="Enter full name"
+                                                            />
+                                                        </div>
+
+                                                        {/* Username */}
+                                                        <div>
+                                                            <label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                Username
+                                                            </label>
+
+                                                            <input
+                                                                type="text"
+                                                                name="username"
+                                                                value={editForm.username}
+                                                                onChange={handleEditChange}
+                                                                required
+                                                                minLength={3}
+                                                                maxLength={30}
+                                                                pattern="[a-z0-9_]+"
+                                                                title="Use lowercase letters, numbers, and underscores only."
+                                                                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                                                                placeholder="Enter username"
+                                                            />
+                                                        </div>
+
+                                                        {/* Email */}
+                                                        <div>
+                                                            <label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                Email Address
+                                                            </label>
+
+                                                            <input
+                                                                type="email"
+                                                                name="email"
+                                                                value={editForm.email}
+                                                                onChange={handleEditChange}
+                                                                required
+                                                                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                                                                placeholder="Enter email address"
+                                                            />
+                                                        </div>
+
+                                                        {/* Status */}
+                                                        <div>
+                                                            <label className="mb-1 block text-sm font-medium text-gray-700">
+                                                                Account Status
+                                                            </label>
+
+                                                            <select
+                                                                name="status"
+                                                                value={editForm.status}
+                                                                onChange={handleEditChange}
+                                                                required
+                                                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                                                            >
+                                                                <option value="active">
+                                                                    Active
+                                                                </option>
+
+                                                                <option value="inactive">
+                                                                    Inactive
+                                                                </option>
+
+                                                                <option value="suspended">
+                                                                    Suspended
+                                                                </option>
+                                                            </select>
+                                                        </div>
+
+                                                        <p className="text-xs text-gray-400">
+                                                            User role and authentication provider cannot be edited here.
+                                                        </p>
+                                                    </form>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                        <DetailItem
+                                                            label="Full Name"
+                                                            value={drawerUser.name}
+                                                        />
+
+                                                        <DetailItem
+                                                            label="Username"
+                                                            value={`@${drawerUser.username || "—"}`}
+                                                        />
+
+                                                        <DetailItem
+                                                            label="Email Address"
+                                                            value={drawerUser.email}
+                                                        />
+
+                                                        <DetailItem
+                                                            label="User ID"
+                                                            value={drawerUser._id}
+                                                            breakAll
+                                                        />
+
+                                                        <DetailItem
+                                                            label="Role"
+                                                            value={drawerUser.role || "user"}
+                                                        />
+
+                                                        <DetailItem
+                                                            label="Account Status"
+                                                            value={getStatusLabel(drawerUser.status)}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </section>
+
+                                            {/* Authentication Information */}
+                                            {!isEditing && (
+                                                <>
+                                                    <section>
+                                                        <div className="mb-4 flex items-center gap-2">
+                                                            <ShieldCheck size={18} className="text-orange-600" />
+                                                            <h3 className="font-semibold text-gray-900">
+                                                                Authentication
+                                                            </h3>
+                                                        </div>
+
+                                                        <div className="rounded-xl border border-gray-200 p-4">
+                                                            <div className="flex items-center justify-between gap-3">
+                                                                <div>
+                                                                    <p className="text-xs text-gray-500">
+                                                                        Login Provider
+                                                                    </p>
+
+                                                                    <div className="mt-2 flex items-center gap-2">
+                                                                        {drawerUser.authProvider === "google" ? (
+                                                                            <Globe size={17} className="text-blue-600" />
+                                                                        ) : (
+                                                                            <Mail size={17} className="text-gray-500" />
+                                                                        )}
+
+                                                                        <span className="text-sm font-medium text-gray-900">
+                                                                            {drawerUser.authProvider === "google"
+                                                                                ? "Google OAuth"
+                                                                                : "Email / Password"}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
+
+                                                                <span className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600">
+                                                                    {drawerUser.authProvider === "google"
+                                                                        ? "Google"
+                                                                        : "Local"}
+                                                                </span>
+                                                            </div>
+
+                                                            {drawerUser.googleId && (
+                                                                <div className="mt-4 border-t border-gray-100 pt-4">
+                                                                    <p className="text-xs text-gray-500">
+                                                                        Google ID
+                                                                    </p>
+
+                                                                    <p className="mt-1 break-all text-sm text-gray-700">
+                                                                        {drawerUser.googleId}
+                                                                    </p>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </section>
+
+                                                    {/* Account Activity */}
+                                                    <section>
+                                                        <div className="mb-4 flex items-center gap-2">
+                                                            <Clock size={18} className="text-orange-600" />
+
+                                                            <h3 className="font-semibold text-gray-900">
+                                                                Account Activity
+                                                            </h3>
+                                                        </div>
+
+                                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                            <DetailItem
+                                                                label="Account Created"
+                                                                value={formatDateTime(drawerUser.createdAt)}
+                                                            />
+
+                                                            <DetailItem
+                                                                label="Last Updated"
+                                                                value={formatDateTime(drawerUser.updatedAt)}
+                                                            />
+                                                        </div>
+                                                    </section>
+
+                                                    {/* Associated Stores */}
+                                                    <section>
+                                                        <div className="mb-4 flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                <Store size={18} className="text-orange-600" />
+
+                                                                <h3 className="font-semibold text-gray-900">
+                                                                    Associated Storefronts
+                                                                </h3>
+                                                            </div>
+
+                                                            <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
+                                                                {userDetails?.storeCount ?? associatedStores.length} Stores
+                                                            </span>
+                                                        </div>
+
+                                                        {associatedStores.length === 0 ? (
+                                                            <div className="rounded-xl border border-dashed border-gray-300 py-8 text-center">
+                                                                <Store
+                                                                    size={28}
+                                                                    className="mx-auto mb-2 text-gray-300"
+                                                                />
+
+                                                                <p className="text-sm font-medium text-gray-700">
+                                                                    No storefronts found
+                                                                </p>
+
+                                                                <p className="mt-1 text-xs text-gray-500">
+                                                                    This user has not created a storefront yet.
+                                                                </p>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="space-y-3">
+                                                                {associatedStores.map((store) => (
+                                                                    <div
+                                                                        key={store._id}
+                                                                        className="rounded-xl border border-gray-200 p-4"
+                                                                    >
+                                                                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                                                            <div className="flex items-start gap-3">
+                                                                                <div className="rounded-lg bg-orange-50 p-2">
+                                                                                    <Store
+                                                                                        size={19}
+                                                                                        className="text-orange-600"
+                                                                                    />
+                                                                                </div>
+
+                                                                                <div className="min-w-0">
+                                                                                    <h4 className="font-semibold text-gray-900">
+                                                                                        {store.storeName || "Unnamed Store"}
+                                                                                    </h4>
+
+                                                                                    <p className="mt-1 break-all text-xs text-gray-500">
+                                                                                        {store.storeEmail || "No store email"}
+                                                                                    </p>
+                                                                                </div>
+                                                                            </div>
+
+                                                                            <span className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${store.published
+                                                                                ? "bg-green-50 text-green-700"
+                                                                                : "bg-gray-100 text-gray-600"
+                                                                                }`}>
+                                                                                {store.published ? "Published" : "Unpublished"}
+                                                                            </span>
+                                                                        </div>
+
+                                                                        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
+                                                                            <div>
+                                                                                <p className="text-xs text-gray-500">
+                                                                                    Template
+                                                                                </p>
+
+                                                                                <p className="mt-1 text-sm font-medium text-gray-800">
+                                                                                    {store.templateId || "default"}
+                                                                                </p>
+                                                                            </div>
+
+                                                                            <div>
+                                                                                <p className="text-xs text-gray-500">
+                                                                                    Last Updated
+                                                                                </p>
+
+                                                                                <p className="mt-1 text-sm font-medium text-gray-800">
+                                                                                    {formatDateTime(store.updatedAt)}
+                                                                                </p>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </section>
+                                                </>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Drawer Footer Actions */}
+                                {drawerUser && (
+                                    <div className="border-t border-gray-200 bg-white p-5">
+                                        {isEditing ? (
+                                            <div className="flex justify-end gap-3">
+
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCancelEdit}
+                                                    disabled={editSaving}
+                                                    className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                                                >
+                                                    Cancel
+                                                </button>
+
+                                                <button
+                                                    type="submit"
+                                                    form="edit-user-form"
+                                                    disabled={editSaving}
+                                                    className="rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    {editSaving ? "Saving..." : "Save Changes"}
+                                                </button>
+
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-wrap items-center justify-between gap-3">
+
+                                                <button
+                                                    type="button"
+                                                    onClick={handleStartEdit}
+                                                    disabled={detailsLoading || editSaving || drawerUser.role === "superadmin"}
+                                                    title={
+                                                        drawerUser.role === "superadmin"
+                                                            ? "Super Admin accounts are protected."
+                                                            : "Edit User"
+                                                    }
+                                                    className="flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                                >
+                                                    <Pencil size={16} />
+                                                    Edit User
+                                                </button>
+
+                                                {drawerUser.role !== "superadmin" ? (
+                                                    <div className="flex flex-wrap gap-2">
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={actionLoading === drawerUser._id}
+                                                            onClick={() =>
+                                                                handleAccountAction(
+                                                                    drawerUser,
+                                                                    drawerUser.status === "suspended"
+                                                                        ? "reactivate"
+                                                                        : "suspend"
+                                                                )
+                                                            }
+                                                            className={`rounded-lg px-4 py-2.5 text-sm font-medium disabled:opacity-50 ${drawerUser.status === "suspended"
+                                                                ? "bg-green-50 text-green-700 hover:bg-green-100"
+                                                                : "bg-orange-50 text-orange-700 hover:bg-orange-100"
+                                                                }`}
+                                                        >
+                                                            {actionLoading === drawerUser._id
+                                                                ? "Processing..."
+                                                                : drawerUser.status === "suspended"
+                                                                    ? "Reactivate"
+                                                                    : "Suspend"}
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            disabled={actionLoading === drawerUser._id}
+                                                            onClick={() =>
+                                                                handleAccountAction(drawerUser, "delete")
+                                                            }
+                                                            className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                            Delete
+                                                        </button>
+
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-gray-400">
+                                                        Super Admin accounts are protected.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+
                 </div>
 
                 {/* Pagination */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 border-t border-gray-100">
 
                     <p className="text-xs text-gray-500">
-                        Showing {filteredUsers.length === 0 ? 0 : startIndex + 1}
-                        {" "}to{" "}
-                        {Math.min(startIndex + usersPerPage, filteredUsers.length)}
-                        {" "}of {filteredUsers.length} users
+                        Showing {startIndex} to {endIndex} of {totalUsers} users
                     </p>
 
                     <div className="flex items-center gap-2">
 
                         <button
-                            disabled={currentPage === 1}
+                            disabled={loading || currentPage <= 1}
                             onClick={() =>
-                                setCurrentPage((prev) => prev - 1)
+                                setCurrentPage((prev) => Math.max(1, prev - 1))
                             }
                             className="p-2 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
                         >
@@ -528,9 +1304,11 @@ const Users = () => {
                         </span>
 
                         <button
-                            disabled={currentPage >= totalPages}
+                            disabled={loading || currentPage >= totalPages}
                             onClick={() =>
-                                setCurrentPage((prev) => prev + 1)
+                                setCurrentPage((prev) =>
+                                    Math.min(totalPages, prev + 1)
+                                )
                             }
                             className="p-2 border border-gray-200 rounded-lg disabled:opacity-40 hover:bg-gray-50"
                         >
@@ -565,9 +1343,25 @@ const SummaryCard = ({ title, value, icon: Icon, iconStyle }) => {
             </div>
 
             <h2 className="text-2xl font-bold text-gray-900 mt-4">
-                {value.toLocaleString("en-IN")}
+                {Number(value || 0).toLocaleString("en-IN")}
             </h2>
 
+        </div>
+    );
+};
+
+// Reusable User Details Item
+const DetailItem = ({ label, value, breakAll = false }) => {
+    return (
+        <div className="rounded-xl border border-gray-200 p-4">
+            <p className="text-xs font-medium text-gray-500">
+                {label}
+            </p>
+
+            <p className={`mt-2 text-sm font-medium text-gray-900 ${breakAll ? "break-all" : "break-words"
+                }`}>
+                {value || "—"}
+            </p>
         </div>
     );
 };

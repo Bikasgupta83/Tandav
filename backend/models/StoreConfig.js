@@ -1,9 +1,5 @@
 // models/StoreConfig.js
-//
-// One document = one storefront. The visual configuration of each page section is stored as
-// free-form JSON (Mixed) on purpose: the editor owns the shape of those objects, and every
-// value passes through utils/sanitize.js before it is saved. That means a newly added editable
-// element in the frontend is saved automatically, with no schema change needed here.
+
 
 const mongoose = require("mongoose");
 

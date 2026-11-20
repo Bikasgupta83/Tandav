@@ -1,8 +1,6 @@
+
 import { useEffect, useState } from "react";
-import {
-    Link,
-    useNavigate,
-} from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import {
     apiFetch,
@@ -17,24 +15,39 @@ function Signup() {
         password: "",
     });
 
+    const [otp, setOtp] = useState("");
+    const [otpSent, setOtpSent] = useState(false);
+
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
+
     const [busy, setBusy] = useState(false);
     const [checkingSession, setCheckingSession] = useState(true);
+    const [resendCountdown, setResendCountdown] = useState(0);
+
     const navigate = useNavigate();
 
+    // Check existing authentication
     useEffect(() => {
         let isMounted = true;
 
         const checkSession = async () => {
             try {
-                await apiFetch("/auth/me");
+                const data = await apiFetch("/auth/me");
 
                 if (isMounted) {
-                    navigate("/dashboard", { replace: true });
-                }
-            } catch (error) {
+                    const user = data.user || data;
 
+                    navigate(
+                        user.role === "superadmin"
+                            ? "/admin/dashboard"
+                            : "/dashboard",
+                        { replace: true }
+                    );
+                }
+            } catch {
+                // User is not logged in.
             } finally {
                 if (isMounted) {
                     setCheckingSession(false);
@@ -49,6 +62,16 @@ function Signup() {
         };
     }, [navigate]);
 
+    // OTP resend countdown
+    useEffect(() => {
+        if (!otpSent || resendCountdown <= 0) return;
+
+        const timer = setTimeout(() => {
+            setResendCountdown((prev) => prev - 1);
+        }, 1000);
+
+        return () => clearTimeout(timer);
+    }, [otpSent, resendCountdown]);
 
     // Update form fields
     const update = (key) => (e) => {
@@ -58,29 +81,111 @@ function Signup() {
         }));
     };
 
-    // Signup API
+    // Send signup OTP
     const handleSignup = async (e) => {
         e.preventDefault();
 
         setError("");
+        setSuccess("");
         setBusy(true);
 
         try {
-            const data = await apiFetch("/auth/signup", {
+            const data = await apiFetch("/auth/signup/send-otp", {
                 method: "POST",
                 body: form,
                 auth: false,
             });
 
-            saveSession(data.user);
+            setOtpSent(true);
+            setOtp("");
+            setResendCountdown(60);
 
-            navigate("/dashboard", { replace: true });
+            setSuccess(
+                data.message || "Verification code sent to your email."
+            );
 
         } catch (err) {
-            setError(err.message || "Signup failed");
+            setError(err.message || "Unable to send verification code.");
         } finally {
             setBusy(false);
         }
+    };
+
+    // Verify signup OTP
+    const handleVerifyOTP = async (e) => {
+        e.preventDefault();
+
+        setError("");
+        setSuccess("");
+
+        if (!/^\d{6}$/.test(otp)) {
+            setError("Please enter a valid 6-digit verification code.");
+            return;
+        }
+
+        setBusy(true);
+
+        try {
+            const data = await apiFetch("/auth/signup/verify-otp", {
+                method: "POST",
+                body: {
+                    ...form,
+                    otp,
+                },
+                auth: false,
+            });
+
+            saveSession(data.user);
+
+            navigate(
+                data.user.role === "superadmin"
+                    ? "/admin/dashboard"
+                    : "/dashboard",
+                { replace: true }
+            );
+
+        } catch (err) {
+            setError(err.message || "OTP verification failed.");
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    // Resend OTP
+    const handleResendOTP = async () => {
+        if (resendCountdown > 0 || busy) return;
+
+        setError("");
+        setSuccess("");
+        setBusy(true);
+
+        try {
+            const data = await apiFetch("/auth/signup/send-otp", {
+                method: "POST",
+                body: form,
+                auth: false,
+            });
+
+            setOtp("");
+            setResendCountdown(60);
+
+            setSuccess(
+                data.message || "A new verification code has been sent."
+            );
+
+        } catch (err) {
+            setError(err.message || "Unable to resend verification code.");
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    // Return to signup form
+    const handleEditDetails = () => {
+        setOtpSent(false);
+        setOtp("");
+        setError("");
+        setSuccess("");
     };
 
     const highlights = [
@@ -89,16 +194,18 @@ function Signup() {
         "Secure & Reliable",
     ];
 
-    const inputClass = "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-orange-600/10";
+    const inputClass =
+        "block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-orange-600/10";
 
     if (checkingSession) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <p className="text-gray-500">Checking authentication...</p>
+                <p className="text-gray-500">
+                    Checking authentication...
+                </p>
             </div>
         );
     }
-
 
     return (
         <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white font-sans antialiased text-slate-800">
@@ -107,13 +214,9 @@ function Signup() {
 
             <div className="relative hidden lg:flex lg:col-span-5 flex-col justify-between overflow-hidden bg-slate-900 px-10 xl:px-12 py-10 text-white">
 
-                {/* Background Effects */}
-
                 <div className="absolute -top-24 -right-24 h-80 w-80 rounded-full bg-orange-600/25 blur-3xl"></div>
 
                 <div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-orange-600/10 blur-3xl"></div>
-
-                {/* Logo */}
 
                 <Link
                     to="/"
@@ -129,8 +232,6 @@ function Signup() {
                         Tandav
                     </span>
                 </Link>
-
-                {/* Brand Content */}
 
                 <div className="relative">
 
@@ -156,48 +257,28 @@ function Signup() {
                         and grow your business online.
                     </p>
 
-                    {/* Highlights */}
-
                     <ul className="mt-8 space-y-4">
-
                         {highlights.map((item) => (
                             <li
                                 key={item}
                                 className="flex items-center gap-3 text-sm text-slate-200"
                             >
                                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-600/20 text-orange-500">
-
-                                    <svg
-                                        viewBox="0 0 20 20"
-                                        fill="currentColor"
-                                        className="h-3.5 w-3.5"
-                                    >
-                                        <path
-                                            fillRule="evenodd"
-                                            d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 011.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z"
-                                            clipRule="evenodd"
-                                        />
-                                    </svg>
-
+                                    ✓
                                 </span>
 
                                 {item}
                             </li>
                         ))}
-
                     </ul>
-
                 </div>
-
-                {/* Footer */}
 
                 <div className="relative text-xs text-slate-500">
                     © {new Date().getFullYear()} Tandav Inc. All rights reserved.
                 </div>
-
             </div>
 
-            {/* RIGHT SIDE - SIGNUP FORM */}
+            {/* RIGHT SIDE */}
 
             <div className="lg:col-span-7 flex min-h-screen items-center justify-center px-5 py-8 sm:px-8 bg-gradient-to-b from-orange-50/50 to-white">
 
@@ -223,11 +304,15 @@ function Signup() {
                     {/* Heading */}
 
                     <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
-                        Create your account
+                        {otpSent
+                            ? "Verify your email"
+                            : "Create your account"}
                     </h2>
 
                     <p className="mt-2 text-sm text-slate-500">
-                        Join Tandav and start building your website today.
+                        {otpSent
+                            ? `We sent a 6-digit verification code to ${form.email}.`
+                            : "Join Tandav and start building your website today."}
                     </p>
 
                     {/* Error Message */}
@@ -241,214 +326,241 @@ function Signup() {
                         </div>
                     )}
 
-                    {/* Signup Form */}
+                    {/* Success Message */}
 
-                    <form
-                        onSubmit={handleSignup}
-                        className="mt-7 space-y-4"
-                    >
-
-                        {/* Full Name */}
-
-                        <div>
-
-                            <label
-                                htmlFor="name"
-                                className="mb-1.5 block text-sm font-semibold text-slate-900"
-                            >
-                                Full Name
-                            </label>
-
-                            <input
-                                id="name"
-                                type="text"
-                                required
-                                autoComplete="name"
-                                placeholder="Enter your full name"
-                                value={form.name}
-                                onChange={update("name")}
-                                className={inputClass}
-                            />
-
+                    {success && (
+                        <div
+                            role="status"
+                            className="mt-5 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm font-medium text-green-700"
+                        >
+                            {success}
                         </div>
+                    )}
 
-                        {/* Username */}
+                    {/* STEP 1: SIGNUP FORM */}
 
-                        <div>
+                    {!otpSent ? (
 
-                            <label
-                                htmlFor="username"
-                                className="mb-1.5 block text-sm font-semibold text-slate-900"
-                            >
-                                Username
-                            </label>
+                        <form
+                            onSubmit={handleSignup}
+                            className="mt-7 space-y-4"
+                        >
 
-                            <input
-                                id="username"
-                                type="text"
-                                required
-                                autoComplete="username"
-                                minLength={3}
-                                maxLength={30}
-                                pattern="[A-Za-z0-9_]+"
-                                placeholder="Choose a username"
-                                value={form.username}
-                                onChange={update("username")}
-                                className={inputClass}
-                            />
+                            {/* Full Name */}
 
-                            <p className="mt-1.5 text-xs text-slate-400">
-                                3-30 characters: letters, numbers and underscores.
-                            </p>
-
-                        </div>
-
-                        {/* Email */}
-
-                        <div>
-
-                            <label
-                                htmlFor="email"
-                                className="mb-1.5 block text-sm font-semibold text-slate-900"
-                            >
-                                Email Address
-                            </label>
-
-                            <input
-                                id="email"
-                                type="email"
-                                required
-                                autoComplete="email"
-                                placeholder="name@example.com"
-                                value={form.email}
-                                onChange={update("email")}
-                                className={inputClass}
-                            />
-
-                        </div>
-
-                        {/* Password */}
-
-                        <div>
-
-                            <label
-                                htmlFor="password"
-                                className="mb-1.5 block text-sm font-semibold text-slate-900"
-                            >
-                                Password
-                            </label>
-
-                            <div className="relative">
+                            <div>
+                                <label
+                                    htmlFor="name"
+                                    className="mb-1.5 block text-sm font-semibold text-slate-900"
+                                >
+                                    Full Name
+                                </label>
 
                                 <input
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
+                                    id="name"
+                                    type="text"
                                     required
-                                    minLength={6}
-                                    autoComplete="new-password"
-                                    placeholder="Create a password"
-                                    value={form.password}
-                                    onChange={update("password")}
-                                    className={`${inputClass} pr-12`}
+                                    autoComplete="name"
+                                    placeholder="Enter your full name"
+                                    value={form.name}
+                                    onChange={update("name")}
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            {/* Username */}
+
+                            <div>
+                                <label
+                                    htmlFor="username"
+                                    className="mb-1.5 block text-sm font-semibold text-slate-900"
+                                >
+                                    Username
+                                </label>
+
+                                <input
+                                    id="username"
+                                    type="text"
+                                    required
+                                    autoComplete="username"
+                                    minLength={3}
+                                    maxLength={30}
+                                    pattern="[A-Za-z0-9_]+"
+                                    placeholder="Choose a username"
+                                    value={form.username}
+                                    onChange={update("username")}
+                                    className={inputClass}
                                 />
 
-                                {/* Show / Hide Password */}
+                                <p className="mt-1.5 text-xs text-slate-400">
+                                    3-30 characters: letters, numbers and underscores.
+                                </p>
+                            </div>
+
+                            {/* Email */}
+
+                            <div>
+                                <label
+                                    htmlFor="email"
+                                    className="mb-1.5 block text-sm font-semibold text-slate-900"
+                                >
+                                    Email Address
+                                </label>
+
+                                <input
+                                    id="email"
+                                    type="email"
+                                    required
+                                    autoComplete="email"
+                                    placeholder="name@example.com"
+                                    value={form.email}
+                                    onChange={update("email")}
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            {/* Password */}
+
+                            <div>
+                                <label
+                                    htmlFor="password"
+                                    className="mb-1.5 block text-sm font-semibold text-slate-900"
+                                >
+                                    Password
+                                </label>
+
+                                <div className="relative">
+                                    <input
+                                        id="password"
+                                        type={showPassword ? "text" : "password"}
+                                        required
+                                        minLength={6}
+                                        autoComplete="new-password"
+                                        placeholder="Create a password"
+                                        value={form.password}
+                                        onChange={update("password")}
+                                        className={`${inputClass} pr-12`}
+                                    />
+
+                                    <button
+                                        type="button"
+                                        aria-label={
+                                            showPassword
+                                                ? "Hide password"
+                                                : "Show password"
+                                        }
+                                        onClick={() =>
+                                            setShowPassword((prev) => !prev)
+                                        }
+                                        className="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-slate-400 hover:text-slate-600"
+                                    >
+                                        {showPassword ? "Hide" : "Show"}
+                                    </button>
+                                </div>
+
+                                <p className="mt-1.5 text-xs text-slate-400">
+                                    Password must contain at least 6 characters.
+                                </p>
+                            </div>
+
+                            {/* Send OTP Button */}
+
+                            <button
+                                type="submit"
+                                disabled={busy}
+                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-600/30 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {busy
+                                    ? "Sending verification code..."
+                                    : "Continue"}
+                            </button>
+
+                        </form>
+
+                    ) : (
+
+                        /* STEP 2: OTP VERIFICATION */
+
+                        <form
+                            onSubmit={handleVerifyOTP}
+                            className="mt-7 space-y-5"
+                        >
+
+                            <div>
+                                <label
+                                    htmlFor="otp"
+                                    className="mb-2 block text-sm font-semibold text-slate-900"
+                                >
+                                    Enter Verification Code
+                                </label>
+
+                                <input
+                                    id="otp"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    maxLength={6}
+                                    pattern="[0-9]{6}"
+                                    required
+                                    placeholder="000000"
+                                    value={otp}
+                                    onChange={(e) =>
+                                        setOtp(
+                                            e.target.value
+                                                .replace(/\D/g, "")
+                                                .slice(0, 6)
+                                        )
+                                    }
+                                    className={`${inputClass} text-center text-2xl font-bold tracking-[0.5em]`}
+                                />
+
+                                <p className="mt-2 text-xs text-slate-400">
+                                    Enter the 6-digit code sent to your email address.
+                                </p>
+                            </div>
+
+                            {/* Verify Button */}
+
+                            <button
+                                type="submit"
+                                disabled={busy || otp.length !== 6}
+                                className="flex w-full cursor-pointer items-center justify-center rounded-xl bg-orange-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-600/30 transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {busy
+                                    ? "Verifying..."
+                                    : "Verify Email & Create Account"}
+                            </button>
+
+                            {/* Resend OTP */}
+
+                            <div className="text-center text-sm text-slate-500">
+                                Didn't receive the code?
 
                                 <button
                                     type="button"
-                                    aria-label={showPassword ? "Hide password" : "Show password"}
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                                    disabled={busy || resendCountdown > 0}
+                                    onClick={handleResendOTP}
+                                    className="ml-1 font-bold text-orange-600 hover:text-orange-700 disabled:cursor-not-allowed disabled:text-slate-400"
                                 >
-
-                                    {showPassword ? (
-
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            strokeWidth={1.5}
-                                            stroke="currentColor"
-                                            className="h-5 w-5"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"
-                                            />
-                                        </svg>
-
-                                    ) : (
-
-                                        <svg
-                                            xmlns="http://www.w3.org/2000/svg"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            strokeWidth={1.5}
-                                            stroke="currentColor"
-                                            className="h-5 w-5"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
-                                            />
-
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                                            />
-                                        </svg>
-
-                                    )}
-
+                                    {resendCountdown > 0
+                                        ? `Resend in ${resendCountdown}s`
+                                        : "Resend OTP"}
                                 </button>
-
                             </div>
 
-                            <p className="mt-1.5 text-xs text-slate-400">
-                                Password must contain at least 6 characters.
-                            </p>
+                            {/* Edit Details */}
 
-                        </div>
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={handleEditDetails}
+                                className="w-full text-center text-sm font-semibold text-slate-500 hover:text-orange-600 disabled:opacity-50"
+                            >
+                                ← Change signup details
+                            </button>
 
-                        {/* Signup Button */}
-
-                        <button
-                            type="submit"
-                            disabled={busy}
-                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-orange-600 py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-600/30 transition hover:bg-orange-700 focus:outline-none focus:ring-4 focus:ring-orange-600/25 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-
-                            {busy && (
-                                <svg
-                                    className="h-4 w-4 animate-spin"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                >
-                                    <circle
-                                        cx="12"
-                                        cy="12"
-                                        r="10"
-                                        stroke="currentColor"
-                                        strokeWidth="4"
-                                        className="opacity-25"
-                                    />
-
-                                    <path
-                                        fill="currentColor"
-                                        className="opacity-75"
-                                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                                    />
-                                </svg>
-                            )}
-
-                            {busy ? "Creating account..." : "Create Account"}
-
-                        </button>
-
-                    </form>
+                        </form>
+                    )}
 
                     {/* Login Link */}
 
@@ -464,9 +576,7 @@ function Signup() {
                     </p>
 
                 </div>
-
             </div>
-
         </div>
     );
 }

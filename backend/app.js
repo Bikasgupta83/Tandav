@@ -19,6 +19,7 @@ const configRoutes = require("./routes/configRoutes");
 const authRoutes = require("./routes/authRoutes");
 const publicRoutes = require("./routes/publicRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const { UPLOAD_ROOT } = require("./controllers/uploadController");
 const { notFound, errorHandler } = require("./middleware/errorHandler");
@@ -103,6 +104,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/config", configRoutes);
 app.use("/api/public", publicRoutes);
+app.use("/api/admin", adminRoutes);
 
 // ---------- Health checks ----------
 app.get("/", (req, res) => {

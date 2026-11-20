@@ -1,3 +1,4 @@
+// models/User.js
 
 const mongoose = require("mongoose");
 
@@ -37,6 +38,13 @@ const userSchema = new mongoose.Schema(
             type: String,
             enum: ["superadmin", "subadmin", "user"],
             default: "user",
+        },
+
+        // User account status
+        status: {
+            type: String,
+            enum: ["active", "inactive", "suspended"],
+            default: "active",
         },
 
         // Password Reset OTP

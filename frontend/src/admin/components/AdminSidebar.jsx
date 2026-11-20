@@ -19,9 +19,39 @@ import {
     X,
 } from "lucide-react";
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { apiFetch, clearSession } from "../../utils/api";
 
 const AdminSidebar = ({ onNavigate, onClose }) => {
+    const navigate = useNavigate();
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState("");
+
+    const handleLogout = async () => {
+        if (loggingOut) return;
+
+        setLoggingOut(true);
+        setLogoutError("");
+
+        try {
+            await apiFetch("/auth/logout", {
+                method: "POST",
+            });
+
+            clearSession();
+
+            navigate("/login", { replace: true });
+
+        } catch (error) {
+            setLogoutError(
+                error.message || "Unable to logout. Please try again."
+            );
+        } finally {
+            setLoggingOut(false);
+        }
+    };
+
     const menuGroups = [
         {
             title: "OVERVIEW",
@@ -133,10 +163,23 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
 
             {/* Logout */}
             <div className="p-4 border-t border-gray-100">
-                <button className="flex items-center gap-3 text-sm text-red-500 hover:bg-red-50 w-full p-3 rounded-lg">
+
+                {logoutError && (
+                    <p className="mb-2 px-2 text-xs text-red-500">
+                        {logoutError}
+                    </p>
+                )}
+
+                <button
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    className="flex items-center gap-3 text-sm text-red-500 hover:bg-red-50 w-full p-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                     <LogOut size={19} />
-                    Logout
+
+                    {loggingOut ? "Logging out..." : "Logout"}
                 </button>
+
             </div>
         </aside>
     );
