@@ -36,11 +36,13 @@ export function clearSession() {
     localStorage.removeItem(USER_KEY);
 }
 
+
 export class ApiError extends Error {
-    constructor(message, status = 0) {
+    constructor(message, status = 0, code = null) {
         super(message);
         this.name = "ApiError";
         this.status = status;
+        this.code = code;
     }
 }
 
@@ -88,7 +90,8 @@ export async function apiFetch(
     if (!res.ok || (data && data.success === false)) {
         throw new ApiError(
             data?.message || `Request failed (${res.status})`,
-            res.status
+            res.status,
+            data?.code || null
         );
     }
 

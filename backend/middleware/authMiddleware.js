@@ -4,20 +4,9 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
+// Get authentication token from HTTP-only cookie
 const getToken = (req) => {
-    // HTTP-only cookie authentication
-    if (req.cookies?.token) {
-        return req.cookies.token;
-    }
-
-    // Temporary backward compatibility: Bearer token
-    const authHeader = req.headers.authorization;
-
-    if (authHeader?.startsWith("Bearer ")) {
-        return authHeader.split(" ")[1];
-    }
-
-    return null;
+    return req.cookies?.token || null;
 };
 
 // Verify authentication and account status
@@ -27,7 +16,7 @@ const verifyToken = async (req, res, next) => {
     if (!token) {
         return res.status(401).json({
             success: false,
-            message: "Not authorized, no token",
+            message: "Not authorized. Please log in.",
         });
     }
 
@@ -39,20 +28,23 @@ const verifyToken = async (req, res, next) => {
         if (!userId) {
             return res.status(401).json({
                 success: false,
-                message: "Invalid token payload",
+                message: "Invalid token payload.",
             });
         }
 
-        // Check whether the account still exists and is active
-        const user = await User.findById(userId).select("status");
+        // Always fetch current user details from MongoDB
+        const user = await User.findById(userId).select(
+            "_id status role permissions"
+        );
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: "User account not found",
+                message: "User account not found.",
             });
         }
 
+        // Check current account status
         if (user.status === "suspended") {
             return res.status(403).json({
                 success: false,
@@ -67,20 +59,23 @@ const verifyToken = async (req, res, next) => {
             });
         }
 
+        // Attach trusted database information to request
         req.user = {
-            id: userId,
+            id: user._id.toString(),
+            role: user.role,
+            permissions: user.permissions || [],
         };
 
-        next();
+        return next();
+
     } catch (error) {
-        // Invalid or expired JWT
         if (
             error.name === "JsonWebTokenError" ||
             error.name === "TokenExpiredError"
         ) {
             return res.status(401).json({
                 success: false,
-                message: "Token invalid or expired",
+                message: "Token invalid or expired.",
             });
         }
 
@@ -88,48 +83,104 @@ const verifyToken = async (req, res, next) => {
 
         return res.status(500).json({
             success: false,
-            message: "Authentication verification failed",
+            message: "Authentication verification failed.",
         });
     }
 };
 
-// Verify whether the authenticated user is a Super Admin
+// Verify Super Admin access
 const requireSuperAdmin = async (req, res, next) => {
+    if (!req.user?.id) {
+        return res.status(401).json({
+            success: false,
+            message: "Authentication required.",
+        });
+    }
+
     try {
-        const user = await User.findById(req.user.id).select("role");
+        // Recheck role directly from MongoDB
+        const user = await User.findById(req.user.id).select(
+            "_id role status"
+        );
 
         if (!user) {
             return res.status(401).json({
                 success: false,
-                message: "User account not found",
+                message: "User account not found.",
+            });
+        }
+
+        if (user.status === "suspended" || user.status === "inactive") {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is not active.",
             });
         }
 
         if (user.role !== "superadmin") {
             return res.status(403).json({
                 success: false,
-                message: "Access denied. Super Admin permission required.",
+                message: "Access denied. Super Admin access required.",
             });
         }
 
         req.admin = user;
 
-        next();
+        return next();
+
     } catch (error) {
         console.error("Super Admin authorization error:", error);
 
         return res.status(500).json({
             success: false,
-            message: "Authorization failed",
+            message: "Authorization failed.",
         });
     }
 };
 
-// Backward compatibility for existing routes
+// Verify specific Sub Admin permissions
+const requirePermission = (requiredPermission) => {
+    return (req, res, next) => {
+
+        // Ensure authentication middleware has executed
+        if (!req.user?.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required.",
+            });
+        }
+
+        // Super Admin has unrestricted access
+        if (req.user.role === "superadmin") {
+            return next();
+        }
+
+        // Only Sub Admins can access permission-controlled routes
+        if (req.user.role !== "subadmin") {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied. Admin access required.",
+            });
+        }
+
+        const permissions = req.user.permissions || [];
+
+        if (!permissions.includes(requiredPermission)) {
+            return res.status(403).json({
+                success: false,
+                message: `Access denied. Required permission: ${requiredPermission}`,
+            });
+        }
+
+        return next();
+    };
+};
+
 const protect = verifyToken;
 
 module.exports = {
     verifyToken,
     protect,
     requireSuperAdmin,
+    requirePermission,
 };

@@ -1,7 +1,5 @@
 // controllers/configController.js
-//
-// All store endpoints are scoped to the logged-in user: every query includes
-// `userId: req.user.id`, so one tenant can never read or change another tenant's store.
+
 
 const mongoose = require("mongoose");
 

@@ -47,6 +47,19 @@ const userSchema = new mongoose.Schema(
             default: "active",
         },
 
+        // Sub Admin permissions
+        permissions: {
+            type: [String],
+            default: [],
+        },
+
+        // Sub Admin designation
+        adminTitle: {
+            type: String,
+            trim: true,
+            default: "",
+        },
+
         // Password Reset OTP
         resetOtpHash: {
             type: String,

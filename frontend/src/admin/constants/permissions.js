@@ -1,3 +1,4 @@
+// /src/admin/constants/permissions.js
 
 import {
     Users,
@@ -69,12 +70,40 @@ export const permissionGroups = [
         icon: Activity,
         permissions: [
             "View Activity Logs",
+            "View Coupons",
             "Manage Coupons",
+            "View Notifications",
             "Manage Notifications",
+            "View Support",
             "Manage Support",
         ],
     },
 ];
+
+// Every action permission requires its corresponding View permission.
+export const permissionDependencies = {
+    "Create Users": "View Users",
+    "Edit Users": "View Users",
+    "Delete Users": "View Users",
+
+    "Edit Stores": "View Stores",
+    "Suspend Stores": "View Stores",
+
+    "Create Templates": "View Templates",
+    "Edit Templates": "View Templates",
+    "Delete Templates": "View Templates",
+
+    "Create Products": "View Products",
+    "Edit Products": "View Products",
+    "Delete Products": "View Products",
+
+    "Manage Payments": "View Payments",
+    "Manage Subscriptions": "View Subscriptions",
+
+    "Manage Coupons": "View Coupons",
+    "Manage Notifications": "View Notifications",
+    "Manage Support": "View Support",
+};
 
 export const allPermissions = permissionGroups.flatMap(
     (group) => group.permissions

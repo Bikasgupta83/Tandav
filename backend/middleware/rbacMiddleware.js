@@ -1,74 +1,129 @@
+
+const mongoose = require("mongoose");
 const StoreMember = require("../models/StoreMember");
 
 // Role-to-default-permissions mapping
 const ROLE_PERMISSIONS = {
-  owner: [
-    "dashboard.view", "website.view", "website.edit", "pages.create", "pages.edit",
-    "products.view", "products.create", "products.edit", "products.delete",
-    "orders.view", "orders.update", "customers.view", "marketing.manage",
-    "team.view", "team.invite", "team.manage", "reports.view", "settings.manage"
-  ],
-  admin: [
-    "dashboard.view", "website.view", "website.edit", "pages.create", "pages.edit",
-    "products.view", "products.create", "products.edit", "products.delete",
-    "orders.view", "orders.update", "customers.view", "marketing.manage",
-    "team.view", "team.invite", "reports.view"
-  ],
-  manager: [
-    "dashboard.view", "website.view", "products.view", "products.create", "products.edit",
-    "orders.view", "orders.update", "customers.view", "marketing.manage", "reports.view"
-  ],
-  employee: [
-    "dashboard.view", "products.view", "orders.view"
-  ],
-  viewer: [
-    "dashboard.view", "website.view", "products.view", "orders.view", "customers.view", "reports.view"
-  ]
+    owner: [
+        "dashboard.view", "website.view", "website.edit",
+        "pages.create", "pages.edit",
+        "products.view", "products.create", "products.edit", "products.delete",
+        "orders.view", "orders.update", "customers.view",
+        "marketing.manage", "team.view", "team.invite", "team.manage",
+        "reports.view", "settings.manage"
+    ],
+
+    admin: [
+        "dashboard.view", "website.view", "website.edit",
+        "pages.create", "pages.edit",
+        "products.view", "products.create", "products.edit", "products.delete",
+        "orders.view", "orders.update", "customers.view",
+        "marketing.manage", "team.view", "team.invite", "reports.view"
+    ],
+
+    manager: [
+        "dashboard.view", "website.view",
+        "products.view", "products.create", "products.edit",
+        "orders.view", "orders.update", "customers.view",
+        "marketing.manage", "reports.view"
+    ],
+
+    employee: [
+        "dashboard.view", "products.view", "orders.view"
+    ],
+
+    viewer: [
+        "dashboard.view", "website.view", "products.view",
+        "orders.view", "customers.view", "reports.view"
+    ]
 };
 
 const requirePermission = (requiredPermission) => {
-  return async (req, res, next) => {
-    try {
-      const storeId = req.query.storeId || req.body.storeId || req.headers["x-store-id"];
-      
-      if (!storeId) {
-        return res.status(400).json({ success: false, message: "Store ID is required for authorization" });
-      }
+    return async (req, res, next) => {
+        try {
+            if (!req.user?.id) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Authentication required."
+                });
+            }
 
-      // Check if user is a member of this store
-      const membership = await StoreMember.findOne({
-        storeId,
-        userId: req.user.id,
-        status: "active"
-      });
+            const storeId =
+                req.params.storeId ||
+                req.query.storeId ||
+                req.body?.storeId ||
+                req.headers["x-store-id"];
 
-      if (!membership) {
-        return res.status(403).json({ success: false, message: "Access denied: You do not belong to this store or your account is inactive." });
-      }
+            if (!storeId) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Store ID is required for authorization."
+                });
+            }
 
-      // Owners bypass fine-grained checks
-      if (membership.role === "owner") {
-        req.membership = membership;
-        return next();
-      }
+            if (!mongoose.Types.ObjectId.isValid(storeId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid Store ID."
+                });
+            }
 
-      // Compile permissions (Role defaults + custom assigned permissions)
-      const allowedPermissions = new Set([
-        ...(ROLE_PERMISSIONS[membership.role] || []),
-        ...(membership.permissions || [])
-      ]);
+            const membership = await StoreMember.findOne({
+                storeId,
+                userId: req.user.id,
+                status: "active"
+            });
 
-      if (requiredPermission && !allowedPermissions.has(requiredPermission)) {
-        return res.status(403).json({ success: false, message: `Access denied: Missing required permission (${requiredPermission}).` });
-      }
+            if (!membership) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Access denied. Active store membership required."
+                });
+            }
 
-      req.membership = membership;
-      next();
-    } catch (error) {
-      console.error("RBAC Middleware error:", error);
-      return res.status(500).json({ success: false, message: "Authorization verification failed" });
-    }
-  };
+            if (!Object.hasOwn(ROLE_PERMISSIONS, membership.role)) {
+                return res.status(403).json({
+                    success: false,
+                    message: "Access denied. Invalid store membership role."
+                });
+            }
+
+            req.membership = membership;
+
+            // Store Owners have full access to their own store.
+            if (membership.role === "owner") {
+                return next();
+            }
+
+            const allowedPermissions = new Set([
+                ...ROLE_PERMISSIONS[membership.role],
+                ...(membership.permissions || [])
+            ]);
+
+            if (
+                requiredPermission &&
+                !allowedPermissions.has(requiredPermission)
+            ) {
+                return res.status(403).json({
+                    success: false,
+                    message: `Access denied. Missing permission: ${requiredPermission}.`
+                });
+            }
+
+            return next();
+
+        } catch (error) {
+            console.error("RBAC Middleware error:", error);
+
+            return res.status(500).json({
+                success: false,
+                message: "Authorization verification failed."
+            });
+        }
+    };
 };
 
-module.exports = { requirePermission, ROLE_PERMISSIONS };
+module.exports = {
+    requirePermission,
+    ROLE_PERMISSIONS
+};

@@ -1,32 +1,91 @@
-import { permissionGroups } from "../../constants/permissions";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+
+import {
+    permissionGroups,
+    permissionDependencies,
+} from "../../constants/permissions";
+
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { apiFetch } from "../../../utils/api";
 
 import {
     ArrowLeft,
-    UserPlus,
     User,
     Mail,
     ShieldCheck,
     Lock,
     Save,
     X,
+    LoaderCircle,
 } from "lucide-react";
+
+const initialFormData = {
+    name: "",
+    username: "",
+    email: "",
+    role: "",
+    password: "",
+    confirmPassword: "",
+    status: "active",
+    permissions: [],
+};
 
 const SubAdminForm = () => {
     const navigate = useNavigate();
+    const { subAdminId } = useParams();
 
-    const [formData, setFormData] = useState({
-        name: "",
-        email: "",
-        role: "",
-        password: "",
-        confirmPassword: "",
-        status: "Active",
-        permissions: [],
-    });
+    const isEditMode = Boolean(subAdminId);
+
+    const [formData, setFormData] = useState(initialFormData);
 
     const [errors, setErrors] = useState({});
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isLoading, setIsLoading] = useState(isEditMode);
+    const [submitError, setSubmitError] = useState("");
+
+    // Fetch existing Sub Admin details in edit mode
+    useEffect(() => {
+        if (!isEditMode) return;
+
+        const fetchSubAdmin = async () => {
+            try {
+                setIsLoading(true);
+                setSubmitError("");
+
+                const data = await apiFetch(
+                    `/admin/sub-admins/${subAdminId}`,
+                    { method: "GET" }
+                );
+
+                const admin = data.subAdmin;
+
+                if (!admin) {
+                    throw new Error("Sub Admin details not found.");
+                }
+
+                setFormData({
+                    name: admin.name || "",
+                    username: admin.username || "",
+                    email: admin.email || "",
+                    role: admin.adminTitle || "",
+                    password: "",
+                    confirmPassword: "",
+                    status: admin.status === "active" ? "active" : "inactive",
+                    permissions: admin.permissions || [],
+                });
+            } catch (error) {
+                console.error("Fetch Sub Admin Error:", error);
+
+                setSubmitError(
+                    error.message || "Failed to load Sub Admin details."
+                );
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchSubAdmin();
+    }, [isEditMode, subAdminId]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -35,30 +94,100 @@ const SubAdminForm = () => {
             ...prev,
             [name]: value,
         }));
+
+        setErrors((prev) => ({
+            ...prev,
+            [name]: "",
+        }));
+
+        setSubmitError("");
     };
 
+    // Permission selection
     const handlePermissionChange = (permission) => {
-        setFormData((prev) => ({
+        setFormData((prev) => {
+            const selected = prev.permissions;
+            const isSelected = selected.includes(permission);
+
+            if (isSelected) {
+                const hasDependentActions = Object.entries(
+                    permissionDependencies
+                ).some(
+                    ([action, view]) =>
+                        view === permission && selected.includes(action)
+                );
+
+                if (hasDependentActions) {
+                    return prev;
+                }
+
+                return {
+                    ...prev,
+                    permissions: selected.filter(
+                        (item) => item !== permission
+                    ),
+                };
+            }
+
+            const requiredView = permissionDependencies[permission];
+
+            return {
+                ...prev,
+                permissions: [
+                    ...new Set([
+                        ...selected,
+                        permission,
+                        ...(requiredView ? [requiredView] : []),
+                    ]),
+                ],
+            };
+        });
+
+        setErrors((prev) => ({
             ...prev,
-            permissions: prev.permissions.includes(permission)
-                ? prev.permissions.filter((item) => item !== permission)
-                : [...prev.permissions, permission],
+            permissions: "",
         }));
     };
 
+    // Select or deselect an entire permission group
     const handleGroupChange = (group, checked) => {
-        const groupPermissions = group.permissions;
+        setFormData((prev) => {
+            if (checked) {
+                const updatedPermissions = [...prev.permissions];
 
-        setFormData((prev) => ({
-            ...prev,
-            permissions: checked
-                ? [...new Set([...prev.permissions, ...groupPermissions])]
-                : prev.permissions.filter(
-                    (permission) => !groupPermissions.includes(permission)
+                group.permissions.forEach((permission) => {
+                    updatedPermissions.push(permission);
+
+                    const requiredView =
+                        permissionDependencies[permission];
+
+                    if (requiredView) {
+                        updatedPermissions.push(requiredView);
+                    }
+                });
+
+                return {
+                    ...prev,
+                    permissions: [...new Set(updatedPermissions)],
+                };
+            }
+
+            return {
+                ...prev,
+                permissions: prev.permissions.filter(
+                    (permission) =>
+                        !group.permissions.includes(permission)
                 ),
+            };
+        });
+
+        setErrors((prev) => ({
+            ...prev,
+            permissions: "",
         }));
     };
 
+    // Form validation
     const validateForm = () => {
         const newErrors = {};
 
@@ -66,9 +195,20 @@ const SubAdminForm = () => {
             newErrors.name = "Name is required.";
         }
 
+        if (!formData.username.trim()) {
+            newErrors.username = "Username is required.";
+        } else if (
+            !/^[a-zA-Z0-9_]{3,30}$/.test(formData.username.trim())
+        ) {
+            newErrors.username =
+                "Username must be 3–30 characters and contain only letters, numbers or underscores.";
+        }
+
         if (!formData.email.trim()) {
             newErrors.email = "Email is required.";
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        } else if (
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+        ) {
             newErrors.email = "Enter a valid email address.";
         }
 
@@ -76,11 +216,22 @@ const SubAdminForm = () => {
             newErrors.role = "Please select a role.";
         }
 
-        if (formData.password.length < 8) {
-            newErrors.password = "Password must contain at least 8 characters.";
+        // Password is required only when creating a Sub Admin.
+        // In edit mode, password is optional.
+        if (!isEditMode && !formData.password) {
+            newErrors.password = "Password is required.";
+        } else if (
+            formData.password &&
+            formData.password.length < 8
+        ) {
+            newErrors.password =
+                "Password must contain at least 8 characters.";
         }
 
-        if (formData.password !== formData.confirmPassword) {
+        if (
+            formData.password &&
+            formData.password !== formData.confirmPassword
+        ) {
             newErrors.confirmPassword = "Passwords do not match.";
         }
 
@@ -93,32 +244,93 @@ const SubAdminForm = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleSubmit = (e) => {
+    // Create or update Sub Admin
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (!validateForm()) return;
 
-        const newAdmin = {
-            id: Date.now(),
-            name: formData.name.trim(),
-            email: formData.email.trim(),
-            role: formData.role,
-            permissions: formData.permissions,
-            status: formData.status,
-            createdAt: new Date().toISOString().split("T")[0],
-        };
+        try {
+            setIsSubmitting(true);
+            setSubmitError("");
 
-        navigate("/admin/sub-admins", {
-            state: { newAdmin },
-        });
+            const payload = {
+                name: formData.name.trim(),
+                username: formData.username.trim().toLowerCase(),
+                email: formData.email.trim().toLowerCase(),
+
+                // Platform role remains subadmin.
+                role: "subadmin",
+
+                // Administrator designation.
+                adminTitle: formData.role,
+
+                status: formData.status,
+                permissions: formData.permissions,
+            };
+
+            // Send password only when a new password is provided.
+            if (formData.password) {
+                payload.password = formData.password;
+            }
+
+            const endpoint = isEditMode
+                ? `/admin/sub-admins/${subAdminId}`
+                : "/admin/sub-admins";
+
+            const data = await apiFetch(endpoint, {
+                method: isEditMode ? "PUT" : "POST",
+                body: payload,
+            });
+
+            navigate("/admin/sub-admins", {
+                state: {
+                    successMessage:
+                        data.message ||
+                        (isEditMode
+                            ? "Sub Admin updated successfully."
+                            : "Sub Admin created successfully."),
+                },
+            });
+        } catch (error) {
+            console.error(
+                isEditMode
+                    ? "Update Sub Admin Error:"
+                    : "Create Sub Admin Error:",
+                error
+            );
+
+            setSubmitError(
+                error.message ||
+                (isEditMode
+                    ? "Failed to update Sub Admin."
+                    : "Failed to create Sub Admin.")
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     };
+
+    if (isLoading) {
+        return (
+            <div className="flex min-h-[400px] items-center justify-center">
+                <LoaderCircle
+                    className="animate-spin text-orange-600"
+                    size={30}
+                />
+
+                <span className="ml-3 text-sm text-gray-500">
+                    Loading Sub Admin details...
+                </span>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-7">
 
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-
                 <div>
                     <button
                         onClick={() => navigate("/admin/sub-admins")}
@@ -129,15 +341,24 @@ const SubAdminForm = () => {
                     </button>
 
                     <h1 className="text-2xl font-bold text-gray-900">
-                        Create Sub Admin
+                        {isEditMode ? "Edit Sub Admin" : "Create Sub Admin"}
                     </h1>
 
                     <p className="text-sm text-gray-500 mt-1">
-                        Create an administrator account and configure platform access.
+                        {isEditMode
+                            ? "Update administrator information and platform access."
+                            : "Create an administrator account and configure platform access."}
                     </p>
                 </div>
-
             </div>
+
+            {submitError && (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
+                    <p className="text-sm text-red-600">
+                        {submitError}
+                    </p>
+                </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
 
@@ -183,6 +404,27 @@ const SubAdminForm = () => {
                             )}
                         </div>
 
+                        {/* Username */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                Username *
+                            </label>
+
+                            <input
+                                name="username"
+                                value={formData.username}
+                                onChange={handleChange}
+                                placeholder="e.g. john_smith"
+                                className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                            />
+
+                            {errors.username && (
+                                <p className="text-xs text-red-500 mt-2">
+                                    {errors.username}
+                                </p>
+                            )}
+                        </div>
+
                         {/* Email */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -212,7 +454,7 @@ const SubAdminForm = () => {
                             )}
                         </div>
 
-                        {/* Role */}
+                        {/* Designation */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
                                 Administrator Role *
@@ -251,8 +493,8 @@ const SubAdminForm = () => {
                                 onChange={handleChange}
                                 className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-orange-500 bg-white"
                             >
-                                <option value="Active">Active</option>
-                                <option value="Inactive">Inactive</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
                             </select>
                         </div>
 
@@ -273,16 +515,19 @@ const SubAdminForm = () => {
                             </h2>
 
                             <p className="text-xs text-gray-500 mt-1">
-                                Configure login credentials.
+                                {isEditMode
+                                    ? "Leave password fields blank to keep the current password."
+                                    : "Configure login credentials."}
                             </p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
+                        {/* Password */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Password *
+                                Password {isEditMode ? "(Optional)" : "*"}
                             </label>
 
                             <input
@@ -290,7 +535,11 @@ const SubAdminForm = () => {
                                 type="password"
                                 value={formData.password}
                                 onChange={handleChange}
-                                placeholder="Minimum 8 characters"
+                                placeholder={
+                                    isEditMode
+                                        ? "Leave blank to keep current password"
+                                        : "Minimum 8 characters"
+                                }
                                 className="w-full px-4 py-3 border border-gray-200 rounded-xl outline-none focus:border-orange-500"
                             />
 
@@ -301,9 +550,10 @@ const SubAdminForm = () => {
                             )}
                         </div>
 
+                        {/* Confirm Password */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
-                                Confirm Password *
+                                Confirm Password {isEditMode ? "(Optional)" : "*"}
                             </label>
 
                             <input
@@ -325,7 +575,7 @@ const SubAdminForm = () => {
                     </div>
 
                     <p className="text-xs text-gray-400 mt-4">
-                        Passwords will be securely hashed by the backend when we connect the API.
+                        Passwords are securely hashed by the backend before being stored.
                     </p>
                 </section>
 
@@ -381,7 +631,10 @@ const SubAdminForm = () => {
                                                 type="checkbox"
                                                 checked={allSelected}
                                                 onChange={(e) =>
-                                                    handleGroupChange(group, e.target.checked)
+                                                    handleGroupChange(
+                                                        group,
+                                                        e.target.checked
+                                                    )
                                                 }
                                                 className="accent-orange-600"
                                             />
@@ -392,23 +645,49 @@ const SubAdminForm = () => {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
-                                        {group.permissions.map((permission) => (
-                                            <label
-                                                key={permission}
-                                                className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer"
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={formData.permissions.includes(permission)}
-                                                    onChange={() =>
-                                                        handlePermissionChange(permission)
-                                                    }
-                                                    className="accent-orange-600"
-                                                />
+                                        {group.permissions.map((permission) => {
+                                            const isSelected =
+                                                formData.permissions.includes(permission);
 
-                                                {permission}
-                                            </label>
-                                        ))}
+                                            const hasDependentActions = Object.entries(
+                                                permissionDependencies
+                                            ).some(
+                                                ([action, view]) =>
+                                                    view === permission &&
+                                                    formData.permissions.includes(action)
+                                            );
+
+                                            const isLocked =
+                                                isSelected && hasDependentActions;
+
+                                            return (
+                                                <label
+                                                    key={permission}
+                                                    className={`flex items-center gap-2 text-sm ${
+                                                        isLocked
+                                                            ? "text-gray-400 cursor-not-allowed"
+                                                            : "text-gray-600 cursor-pointer"
+                                                    }`}
+                                                    title={
+                                                        isLocked
+                                                            ? "Remove dependent action permissions before disabling this permission."
+                                                            : ""
+                                                    }
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={isSelected}
+                                                        disabled={isLocked}
+                                                        onChange={() =>
+                                                            handlePermissionChange(permission)
+                                                        }
+                                                        className="accent-orange-600"
+                                                    />
+
+                                                    {permission}
+                                                </label>
+                                            );
+                                        })}
 
                                     </div>
 
@@ -432,7 +711,8 @@ const SubAdminForm = () => {
                     <button
                         type="button"
                         onClick={() => navigate("/admin/sub-admins")}
-                        className="flex items-center justify-center gap-2 px-5 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50"
+                        disabled={isSubmitting}
+                        className="flex items-center justify-center gap-2 px-5 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
                     >
                         <X size={17} />
                         Cancel
@@ -440,10 +720,20 @@ const SubAdminForm = () => {
 
                     <button
                         type="submit"
-                        className="flex items-center justify-center gap-2 px-5 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-sm font-medium transition"
+                        disabled={isSubmitting}
+                        className="flex items-center justify-center gap-2 px-5 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-sm font-medium transition disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                        <Save size={17} />
-                        Create Sub Admin
+                        {isSubmitting ? (
+                            <LoaderCircle size={17} className="animate-spin" />
+                        ) : (
+                            <Save size={17} />
+                        )}
+
+                        {isSubmitting
+                            ? "Saving..."
+                            : isEditMode
+                                ? "Update Sub Admin"
+                                : "Create Sub Admin"}
                     </button>
 
                 </div>

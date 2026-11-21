@@ -1,7 +1,6 @@
 // src/pages/PublicStore.jsx
-//
-// A published storefront at /s/<slug>. No login needed. Uses the same Storefront component as the
-// editor preview, plus page title / description / icon / share image from the SEO settings.
+
+
 
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -13,17 +12,20 @@ import NotFound from "./NotFound";
 function upsertTag(selector, create) {
     let el = document.head.querySelector(selector);
     const created = !el;
+
     if (!el) {
         el = create();
         document.head.appendChild(el);
     }
+
     return { el, created };
 }
 
-// writes the SEO details into <head> and puts everything back when the page is left
+// Writes SEO details into <head> and restores them when leaving the page.
 function useSeo(config) {
     useEffect(() => {
         if (!config) return;
+
         const { seo, storeName } = config;
         const previousTitle = document.title;
         const touched = [];
@@ -32,14 +34,24 @@ function useSeo(config) {
 
         const setMeta = (attr, key, content) => {
             if (!content) return;
-            const { el, created } = upsertTag(`meta[${attr}="${key}"]`, () => {
-                const m = document.createElement("meta");
-                m.setAttribute(attr, key);
-                return m;
-            });
+
+            const { el, created } = upsertTag(
+                `meta[${attr}="${key}"]`,
+                () => {
+                    const m = document.createElement("meta");
+                    m.setAttribute(attr, key);
+                    return m;
+                }
+            );
+
             const before = el.getAttribute("content");
             el.setAttribute("content", content);
-            touched.push(() => (created ? el.remove() : el.setAttribute("content", before ?? "")));
+
+            touched.push(() =>
+                created
+                    ? el.remove()
+                    : el.setAttribute("content", before ?? "")
+            );
         };
 
         setMeta("name", "description", seo.description);
@@ -49,14 +61,23 @@ function useSeo(config) {
         setMeta("property", "og:type", "website");
 
         if (seo.favicon) {
-            const { el, created } = upsertTag('link[rel="icon"]', () => {
-                const l = document.createElement("link");
-                l.rel = "icon";
-                return l;
-            });
+            const { el, created } = upsertTag(
+                'link[rel="icon"]',
+                () => {
+                    const l = document.createElement("link");
+                    l.rel = "icon";
+                    return l;
+                }
+            );
+
             const before = el.getAttribute("href");
             el.setAttribute("href", seo.favicon);
-            touched.push(() => (created ? el.remove() : el.setAttribute("href", before ?? "")));
+
+            touched.push(() =>
+                created
+                    ? el.remove()
+                    : el.setAttribute("href", before ?? "")
+            );
         }
 
         return () => {
@@ -66,21 +87,95 @@ function useSeo(config) {
     }, [config]);
 }
 
+function SuspendedStore() {
+    return (
+        <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+            <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+
+                <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-orange-50">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-8 w-8 text-orange-600"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={1.8}
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="M12 9v3m0 4h.01M10.3 3.86 1.82 18a2 2 0 0 0 1.7 3h16.96a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0Z"
+                        />
+                    </svg>
+                </div>
+
+                <h1 className="text-2xl font-bold text-gray-900">
+                    Store Temporarily Unavailable
+                </h1>
+
+                <p className="mt-3 text-sm leading-6 text-gray-500">
+                    This store is currently unavailable. Please check back
+                    later or contact the store owner for more information.
+                </p>
+
+                <div className="mt-6 rounded-lg bg-gray-50 px-4 py-3">
+                    <p className="text-xs text-gray-500">
+                        We apologize for the inconvenience.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    );
+}
+
 function PublicStore() {
     const { slug } = useParams();
-    const [result, setResult] = useState({ slug: null, config: null, notFound: false, error: "" });
+
+    const [result, setResult] = useState({
+        slug: null,
+        config: null,
+        notFound: false,
+        suspended: false,
+        error: "",
+    });
 
     useEffect(() => {
         let cancelled = false;
-        apiFetch(`/public/${encodeURIComponent(slug)}`, { auth: false })
-            .then((res) => !cancelled && setResult({ slug, config: configFromDoc(res.data), notFound: false, error: "" }))
-            .catch((err) => !cancelled && setResult({ slug, config: null, notFound: err.status === 404, error: err.message }));
+
+        apiFetch(`/public/${encodeURIComponent(slug)}`, {
+            auth: false,
+        })
+            .then((res) => {
+                if (cancelled) return;
+
+                setResult({
+                    slug,
+                    config: configFromDoc(res.data),
+                    notFound: false,
+                    suspended: false,
+                    error: "",
+                });
+            })
+            .catch((err) => {
+                if (cancelled) return;
+
+                setResult({
+                    slug,
+                    config: null,
+                    notFound: err.status === 404,
+                    suspended: err.code === "STORE_SUSPENDED",
+                    error: err.message,
+                });
+            });
+
         return () => {
             cancelled = true;
         };
     }, [slug]);
 
     const current = result.slug === slug ? result : null;
+
     useSeo(current?.config || null);
 
     if (!current) {
@@ -90,8 +185,28 @@ function PublicStore() {
             </div>
         );
     }
-    if (current.notFound) return <NotFound title="This store is not available" text="It may not be published yet, or the address may have changed." />;
-    if (!current.config) return <NotFound title="Something went wrong" text={current.error || "We could not load this store. Please try again later."} />;
+
+    if (current.suspended) {
+        return <SuspendedStore />;
+    }
+
+    if (current.notFound) {
+        return (
+            <NotFound
+                title="This store is not available"
+                text="It may not be published yet, or the address may have changed."
+            />
+        );
+    }
+
+    if (!current.config) {
+        return (
+            <NotFound
+                title="Something went wrong"
+                text={current.error || "We could not load this store. Please try again later."}
+            />
+        );
+    }
 
     return <Storefront config={current.config} />;
 }

@@ -1,3 +1,5 @@
+// models/EmailOTP.js
+
 
 const mongoose = require("mongoose");
 

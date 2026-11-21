@@ -64,6 +64,7 @@ import Permissions from "./admin/pages/Permissions";
 import SubAdminDetails from "./admin/pages/SubAdmins/SubAdminDetails";
 import Users from "./admin/pages/Users";
 import ForgotPassword from "./pages/ForgetPassword";
+import Stores from "./admin/pages/Stores";
 
 export default function App() {
     return (
@@ -110,6 +111,7 @@ export default function App() {
 
                 <Route path="dashboard" element={<Dashboard />} />
 
+                {/* Sub Admin Management */}
                 <Route path="sub-admins" element={<SubAdminList />} />
 
                 <Route
@@ -117,19 +119,22 @@ export default function App() {
                     element={<SubAdminForm />}
                 />
 
-                <Route path="permissions" element={<Permissions />} />
-
                 <Route
-                    path="sub-admins/view/:id"
+                    path="sub-admins/view/:subAdminId"
                     element={<SubAdminDetails />}
                 />
 
                 <Route
-                    path="sub-admins/edit/:id"
+                    path="sub-admins/edit/:subAdminId"
                     element={<SubAdminForm />}
                 />
 
+                <Route path="permissions" element={<Permissions />} />
+
                 <Route path="users" element={<Users />} />
+
+                <Route path="stores" element={<Stores />} />
+
             </Route>
 
             {/* Protected Business Dashboard */}

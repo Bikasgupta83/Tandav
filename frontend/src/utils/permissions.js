@@ -1,5 +1,5 @@
-// Frontend-only permission helper for UI visibility.
-// Always enforce authorization again in your backend API.
+//src/utils/permissions.js
+
 const rolePermissions = {
   Owner: ["*"],
   Admin: ["dashboard:read","website:read","website:edit","products:read","products:write","orders:read","orders:write","customers:read","marketing:read","marketing:write","analytics:read","team:read","team:write","billing:read","settings:write"],

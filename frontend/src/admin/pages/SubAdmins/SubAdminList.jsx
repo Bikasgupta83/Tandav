@@ -1,3 +1,4 @@
+
 import {
     Search,
     Plus,
@@ -10,125 +11,156 @@ import {
     Trash2,
     Eye,
 } from "lucide-react";
+
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-
-const initialSubAdmins = [
-    {
-        id: 1,
-        name: "Rahul Sharma",
-        email: "rahul@tandav.com",
-        role: "Content Manager",
-        permissions: ["Templates", "Products"],
-        status: "Active",
-        createdAt: "12 Nov 2026",
-    },
-    {
-        id: 2,
-        name: "Priya Patel",
-        email: "priya@tandav.com",
-        role: "User Manager",
-        permissions: ["Users", "Stores"],
-        status: "Active",
-        createdAt: "10 Nov 2026",
-    },
-    {
-        id: 3,
-        name: "Amit Verma",
-        email: "amit@tandav.com",
-        role: "Finance Manager",
-        permissions: ["Payments", "Subscriptions"],
-        status: "Inactive",
-        createdAt: "08 Nov 2026",
-    },
-    {
-        id: 4,
-        name: "Sneha Joshi",
-        email: "sneha@tandav.com",
-        role: "Support Manager",
-        permissions: ["Support", "Users"],
-        status: "Active",
-        createdAt: "05 Nov 2026",
-    },
-];
+import { apiFetch } from "../../../utils/api";
 
 const SubAdminList = () => {
-    const [subAdmins, setSubAdmins] = useState(initialSubAdmins);
+    const [subAdmins, setSubAdmins] = useState([]);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
     const [openMenu, setOpenMenu] = useState(null);
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [actionLoading, setActionLoading] = useState(null);
+
     const navigate = useNavigate();
     const location = useLocation();
 
+    const successMessage = location.state?.successMessage;
+
+    // Fetch all Sub Admins
+    const fetchSubAdmins = async () => {
+        try {
+            setLoading(true);
+            setError("");
+
+            const data = await apiFetch("/admin/sub-admins", {
+                method: "GET",
+            });
+
+            setSubAdmins(data.subAdmins || []);
+        } catch (error) {
+            console.error("Fetch Sub Admins Error:", error);
+            setError(error.message || "Failed to fetch Sub Admins.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchSubAdmins();
+    }, []);
+
+    // Summary calculations
     const activeCount = subAdmins.filter(
-        (admin) => admin.status === "Active"
+        (admin) => admin.status === "active"
     ).length;
 
     const inactiveCount = subAdmins.filter(
-        (admin) => admin.status === "Inactive"
+        (admin) => admin.status !== "active"
     ).length;
 
-    useEffect(() => {
-        const newAdmin = location.state?.newAdmin;
-
-        if (newAdmin) {
-            setSubAdmins((prevAdmins) => {
-                const alreadyExists = prevAdmins.some(
-                    (admin) => admin.id === newAdmin.id
-                );
-
-                return alreadyExists
-                    ? prevAdmins
-                    : [newAdmin, ...prevAdmins];
-            });
-
-            navigate("/admin/sub-admins", {
-                replace: true,
-                state: null
-            });
-        }
-    }, [location.state, navigate]);
-
-
+    // Search and status filtering
     const filteredAdmins = subAdmins.filter((admin) => {
+        const searchTerm = search.toLowerCase();
+
         const matchesSearch =
-            admin.name.toLowerCase().includes(search.toLowerCase()) ||
-            admin.email.toLowerCase().includes(search.toLowerCase());
+            admin.name?.toLowerCase().includes(searchTerm) ||
+            admin.username?.toLowerCase().includes(searchTerm) ||
+            admin.email?.toLowerCase().includes(searchTerm);
 
         const matchesStatus =
-            statusFilter === "All" || admin.status === statusFilter;
+            statusFilter === "All" ||
+            (statusFilter === "inactive"
+                ? admin.status !== "active"
+                : admin.status === statusFilter);
 
         return matchesSearch && matchesStatus;
     });
 
-    const handleDelete = (id) => {
+    // Format MongoDB date
+    const formatDate = (date) => {
+        if (!date) return "Not available";
+
+        return new Date(date).toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+        });
+    };
+
+    // Suspend or reactivate Sub Admin
+    const handleStatusChange = async (admin) => {
+        const isActive = admin.status === "active";
+
+        const action = isActive ? "suspend" : "reactivate";
+
         const confirmed = window.confirm(
-            "Are you sure you want to delete this Sub Admin?"
+            `Are you sure you want to ${
+                isActive ? "suspend" : "reactivate"
+            } ${admin.name}?`
         );
 
         if (!confirmed) return;
 
-        setSubAdmins((prev) =>
-            prev.filter((admin) => admin.id !== id)
-        );
+        try {
+            setActionLoading(admin.id);
+            setError("");
 
-        setOpenMenu(null);
+            const data = await apiFetch(
+                `/admin/sub-admins/${admin.id}/${action}`,
+                {
+                    method: "PATCH",
+                }
+            );
+
+            setSubAdmins((prev) =>
+                prev.map((item) =>
+                    item.id === admin.id
+                        ? data.subAdmin
+                        : item
+                )
+            );
+
+            setOpenMenu(null);
+        } catch (error) {
+            console.error("Update Sub Admin Status Error:", error);
+            setError(error.message || "Failed to update account status.");
+        } finally {
+            setActionLoading(null);
+        }
     };
 
-    const handleStatusChange = (id) => {
-        setSubAdmins((prev) =>
-            prev.map((admin) =>
-                admin.id === id
-                    ? {
-                        ...admin,
-                        status:
-                            admin.status === "Active" ? "Inactive" : "Active",
-                    }
-                    : admin
-            )
+    // Delete Sub Admin
+    const handleDelete = async (admin) => {
+        const confirmed = window.confirm(
+            `Are you sure you want to permanently delete ${admin.name}?`
         );
 
-        setOpenMenu(null);
+        if (!confirmed) return;
+
+        try {
+            setActionLoading(admin.id);
+            setError("");
+
+            await apiFetch(`/admin/sub-admins/${admin.id}`, {
+                method: "DELETE",
+            });
+
+            setSubAdmins((prev) =>
+                prev.filter((item) => item.id !== admin.id)
+            );
+
+            setOpenMenu(null);
+        } catch (error) {
+            console.error("Delete Sub Admin Error:", error);
+            setError(error.message || "Failed to delete Sub Admin.");
+        } finally {
+            setActionLoading(null);
+        }
     };
 
     const summaryCards = [
@@ -176,6 +208,29 @@ const SubAdminList = () => {
                 </button>
             </div>
 
+            {/* Success Message */}
+            {successMessage && (
+                <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-sm text-green-700">
+                    {successMessage}
+                </div>
+            )}
+
+            {/* Error Message */}
+            {error && (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-3">
+                    <p className="text-sm text-red-600">
+                        {error}
+                    </p>
+
+                    <button
+                        onClick={fetchSubAdmins}
+                        className="text-sm font-medium text-red-700 hover:underline"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
             {/* Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {summaryCards.map((card) => {
@@ -197,7 +252,7 @@ const SubAdminList = () => {
                             </div>
 
                             <h2 className="text-2xl font-bold text-gray-900 mt-4">
-                                {card.value}
+                                {loading ? "..." : card.value}
                             </h2>
                         </div>
                     );
@@ -243,8 +298,8 @@ const SubAdminList = () => {
                             className="px-3 py-2.5 text-sm border border-gray-200 rounded-lg outline-none focus:border-orange-500"
                         >
                             <option value="All">All Status</option>
-                            <option value="Active">Active</option>
-                            <option value="Inactive">Inactive</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive / Suspended</option>
                         </select>
 
                     </div>
@@ -252,7 +307,7 @@ const SubAdminList = () => {
 
                 {/* Table */}
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[850px] text-left">
+                    <table className="w-full min-w-[950px] text-left">
 
                         <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                             <tr>
@@ -267,10 +322,23 @@ const SubAdminList = () => {
 
                         <tbody className="divide-y divide-gray-100">
 
-                            {filteredAdmins.length > 0 ? (
+                            {loading ? (
+                                <tr>
+                                    <td
+                                        colSpan="6"
+                                        className="text-center py-12 text-sm text-gray-500"
+                                    >
+                                        Loading Sub Admins...
+                                    </td>
+                                </tr>
+                            ) : filteredAdmins.length > 0 ? (
                                 filteredAdmins.map((admin) => (
-                                    <tr key={admin.id} className="hover:bg-gray-50">
+                                    <tr
+                                        key={admin.id}
+                                        className="hover:bg-gray-50"
+                                    >
 
+                                        {/* Administrator */}
                                         <td className="px-5 py-4">
                                             <p className="text-sm font-semibold text-gray-900">
                                                 {admin.name}
@@ -279,48 +347,69 @@ const SubAdminList = () => {
                                             <p className="text-xs text-gray-500 mt-1">
                                                 {admin.email}
                                             </p>
+
+                                            <p className="text-xs text-gray-400 mt-1">
+                                                @{admin.username}
+                                            </p>
                                         </td>
 
+                                        {/* Designation */}
                                         <td className="px-5 py-4 text-sm text-gray-600">
-                                            {admin.role}
+                                            {admin.adminTitle || "Not assigned"}
                                         </td>
 
+                                        {/* Permissions */}
                                         <td className="px-5 py-4">
                                             <div className="flex flex-wrap gap-1.5">
-                                                {admin.permissions.map((permission) => (
-                                                    <span
-                                                        key={permission}
-                                                        className="px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-xs"
-                                                    >
-                                                        {permission}
-                                                    </span>
-                                                ))}
+                                                {(admin.permissions || []).map(
+                                                    (permission) => (
+                                                        <span
+                                                            key={permission}
+                                                            className="px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-xs"
+                                                        >
+                                                            {permission}
+                                                        </span>
+                                                    )
+                                                )}
                                             </div>
+
+                                            <p className="text-xs text-gray-400 mt-2">
+                                                {admin.permissions?.length || 0} permissions
+                                            </p>
                                         </td>
 
+                                        {/* Created At */}
                                         <td className="px-5 py-4 text-sm text-gray-500">
-                                            {admin.createdAt}
+                                            {formatDate(admin.createdAt)}
                                         </td>
 
+                                        {/* Status */}
                                         <td className="px-5 py-4">
                                             <span
-                                                className={`px-2.5 py-1 rounded-full text-xs font-medium ${admin.status === "Active"
-                                                    ? "bg-green-50 text-green-700"
-                                                    : "bg-red-50 text-red-600"
-                                                    }`}
+                                                className={`px-2.5 py-1 rounded-full text-xs font-medium ${
+                                                    admin.status === "active"
+                                                        ? "bg-green-50 text-green-700"
+                                                        : admin.status === "suspended"
+                                                            ? "bg-red-50 text-red-700"
+                                                            : "bg-gray-100 text-gray-600"
+                                                }`}
                                             >
                                                 {admin.status}
                                             </span>
                                         </td>
 
+                                        {/* Actions */}
                                         <td className="px-5 py-4 text-right relative">
                                             <button
+                                                disabled={actionLoading === admin.id}
                                                 onClick={() =>
                                                     setOpenMenu(
-                                                        openMenu === admin.id ? null : admin.id
+                                                        openMenu === admin.id
+                                                            ? null
+                                                            : admin.id
                                                     )
                                                 }
-                                                className="p-2 rounded-lg hover:bg-gray-100"
+                                                className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
                                             >
                                                 <MoreVertical size={18} />
                                             </button>
@@ -330,15 +419,12 @@ const SubAdminList = () => {
 
                                                     <button
                                                         onClick={() => {
-                                                            navigate(`/admin/sub-admins/view/${admin.id}`, {
-                                                                state: {
-                                                                    adminToView: admin,
-                                                                },
-                                                            });
-
+                                                            navigate(
+                                                                `/admin/sub-admins/view/${admin.id}`
+                                                            );
                                                             setOpenMenu(null);
                                                         }}
-                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                                                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
                                                     >
                                                         <Eye size={16} />
                                                         View Details
@@ -346,12 +432,9 @@ const SubAdminList = () => {
 
                                                     <button
                                                         onClick={() => {
-                                                            navigate(`/admin/sub-admins/edit/${admin.id}`, {
-                                                                state: {
-                                                                    adminToEdit: admin,
-                                                                },
-                                                            });
-
+                                                            navigate(
+                                                                `/admin/sub-admins/edit/${admin.id}`
+                                                            );
                                                             setOpenMenu(null);
                                                         }}
                                                         className="flex items-center gap-2 w-full p-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg"
@@ -361,18 +444,24 @@ const SubAdminList = () => {
                                                     </button>
 
                                                     <button
-                                                        onClick={() => handleStatusChange(admin.id)}
-                                                        className="flex items-center gap-2 w-full p-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg"
+                                                        disabled={actionLoading === admin.id}
+                                                        onClick={() =>
+                                                            handleStatusChange(admin)
+                                                        }
+                                                        className="flex items-center gap-2 w-full p-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg disabled:opacity-50"
                                                     >
                                                         <ShieldCheck size={16} />
-                                                        {admin.status === "Active"
-                                                            ? "Deactivate"
-                                                            : "Activate"}
+                                                        {admin.status === "active"
+                                                            ? "Suspend"
+                                                            : "Reactivate"}
                                                     </button>
 
                                                     <button
-                                                        onClick={() => handleDelete(admin.id)}
-                                                        className="flex items-center gap-2 w-full p-2 text-sm text-red-500 hover:bg-red-50 rounded-lg"
+                                                        disabled={actionLoading === admin.id}
+                                                        onClick={() =>
+                                                            handleDelete(admin)
+                                                        }
+                                                        className="flex items-center gap-2 w-full p-2 text-sm text-red-500 hover:bg-red-50 rounded-lg disabled:opacity-50"
                                                     >
                                                         <Trash2 size={16} />
                                                         Delete Admin

@@ -27,6 +27,24 @@ const storeConfigSchema = new Schema(
     storeName: { type: String, default: "My Storefront", trim: true, maxlength: 80 },
     storeEmail: { type: String, default: "" },
 
+    // ---- platform store management ----
+    status: {
+      type: String,
+      enum: ["active", "suspended"],
+      default: "active",
+      index: true,
+    },
+    suspendedAt: {
+      type: Date,
+      default: null,
+    },
+    suspensionReason: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 500,
+    },
+
     // ---- publishing ----
     slug: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
     published: { type: Boolean, default: false },

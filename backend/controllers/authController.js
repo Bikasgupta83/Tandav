@@ -1,3 +1,5 @@
+// controllers/authController.js
+
 const EmailOTP = require("../models/EmailOTP");
 const path = require("path");
 const bcrypt = require("bcryptjs");
@@ -34,6 +36,10 @@ const publicUser = (user) => ({
   username: user.username,
   email: user.email,
   role: user.role || "user",
+
+  // Sub Admin information
+  adminTitle: user.adminTitle || "",
+  permissions: user.permissions || [],
 });
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

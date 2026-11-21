@@ -1,4 +1,6 @@
 
+// admin/components/AdminSidebar.jsx
+
 import {
     LayoutDashboard,
     Users,
@@ -21,12 +23,24 @@ import {
 
 import { NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { apiFetch, clearSession } from "../../utils/api";
+import { apiFetch, clearSession, getStoredUser } from "../../utils/api";
 
 const AdminSidebar = ({ onNavigate, onClose }) => {
     const navigate = useNavigate();
+
     const [loggingOut, setLoggingOut] = useState(false);
     const [logoutError, setLogoutError] = useState("");
+
+    // Get the currently logged-in user.
+    const currentUser = getStoredUser();
+
+    const isSuperAdmin = currentUser?.role === "superadmin";
+    const permissions = currentUser?.permissions || [];
+
+    // Check whether the user has a particular permission.
+    const hasPermission = (permission) => {
+        return isSuperAdmin || permissions.includes(permission);
+    };
 
     const handleLogout = async () => {
         if (loggingOut) return;
@@ -56,44 +70,131 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
         {
             title: "OVERVIEW",
             items: [
-                { name: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
-                { name: "Analytics", icon: BarChart3, path: "/admin/analytics" },
+                {
+                    name: "Dashboard",
+                    icon: LayoutDashboard,
+                    path: "/admin/dashboard",
+                    visible: true,
+                },
+                {
+                    name: "Analytics",
+                    icon: BarChart3,
+                    path: "/admin/analytics",
+                    visible: hasPermission("View Activity Logs"),
+                },
             ],
         },
         {
             title: "ADMIN MANAGEMENT",
             items: [
-                { name: "Sub Admins", icon: ShieldCheck, path: "/admin/sub-admins" },
-                { name: "Permissions", icon: Users, path: "/admin/permissions" },
+                {
+                    name: "Sub Admins",
+                    icon: ShieldCheck,
+                    path: "/admin/sub-admins",
+                    visible: isSuperAdmin,
+                },
+                {
+                    name: "Permissions",
+                    icon: Users,
+                    path: "/admin/permissions",
+                    visible: isSuperAdmin,
+                },
             ],
         },
         {
             title: "PLATFORM MANAGEMENT",
             items: [
-                { name: "Users", icon: Users, path: "/admin/users" },
-                { name: "Stores", icon: Store, path: "/admin/stores" },
-                { name: "Templates", icon: PanelsTopLeft, path: "/admin/templates" },
-                { name: "Products", icon: Package, path: "/admin/products" },
-                { name: "Subscriptions", icon: CreditCard, path: "/admin/subscriptions" },
-                { name: "Payments", icon: Receipt, path: "/admin/payments" },
+                {
+                    name: "Users",
+                    icon: Users,
+                    path: "/admin/users",
+                    visible: hasPermission("View Users"),
+                },
+                {
+                    name: "Stores",
+                    icon: Store,
+                    path: "/admin/stores",
+                    visible: hasPermission("View Stores"),
+                },
+                {
+                    name: "Templates",
+                    icon: PanelsTopLeft,
+                    path: "/admin/templates",
+                    visible: hasPermission("View Templates"),
+                },
+                {
+                    name: "Products",
+                    icon: Package,
+                    path: "/admin/products",
+                    visible: hasPermission("View Products"),
+                },
+                {
+                    name: "Subscriptions",
+                    icon: CreditCard,
+                    path: "/admin/subscriptions",
+                    visible: hasPermission("View Subscriptions"),
+                },
+                {
+                    name: "Payments",
+                    icon: Receipt,
+                    path: "/admin/payments",
+                    visible: hasPermission("View Payments"),
+                },
             ],
         },
         {
             title: "SYSTEM MANAGEMENT",
             items: [
-                { name: "Activity Logs", icon: Activity, path: "/admin/activity-logs" },
-                { name: "Database Overview", icon: Database, path: "/admin/database-overview" },
-                { name: "Support", icon: LifeBuoy, path: "/admin/support" },
-                { name: "Coupons", icon: Ticket, path: "/admin/coupons" },
-                { name: "Notifications", icon: Bell, path: "/admin/notifications" },
-                { name: "Settings", icon: Settings, path: "/admin/settings" },
+                {
+                    name: "Activity Logs",
+                    icon: Activity,
+                    path: "/admin/activity-logs",
+                    visible: hasPermission("View Activity Logs"),
+                },
+                {
+                    name: "Database Overview",
+                    icon: Database,
+                    path: "/admin/database-overview",
+                    visible: isSuperAdmin,
+                },
+                {
+                    name: "Support",
+                    icon: LifeBuoy,
+                    path: "/admin/support",
+                    visible: hasPermission("View Support"),
+                },
+                {
+                    name: "Coupons",
+                    icon: Ticket,
+                    path: "/admin/coupons",
+                    visible: hasPermission("View Coupons"),
+                },
+                {
+                    name: "Notifications",
+                    icon: Bell,
+                    path: "/admin/notifications",
+                    visible: hasPermission("View Notifications"),
+                },
+                {
+                    name: "Settings",
+                    icon: Settings,
+                    path: "/admin/settings",
+                    visible: isSuperAdmin,
+                },
             ],
         },
     ];
 
+    // Remove menu items the current user cannot access.
+    const visibleMenuGroups = menuGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => item.visible),
+        }))
+        .filter((group) => group.items.length > 0);
+
     return (
         <aside className="w-full h-full bg-white border-r border-gray-200 flex flex-col">
-
 
             {/* Logo */}
             <div className="h-20 min-h-20 px-6 flex items-center justify-between border-b border-gray-100">
@@ -108,9 +209,12 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
                     </div>
 
                     <div>
-                        <h1 className="text-xl font-bold text-gray-900">TANDAV</h1>
+                        <h1 className="text-xl font-bold text-gray-900">
+                            TANDAV
+                        </h1>
+
                         <p className="text-xs text-orange-600 font-semibold">
-                            SUPER ADMIN
+                            {isSuperAdmin ? "SUPER ADMIN" : "SUB ADMIN"}
                         </p>
                     </div>
                 </div>
@@ -126,16 +230,18 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
 
             </div>
 
-
             {/* Navigation */}
             <nav className="flex-1 p-4 space-y-6 overflow-y-auto">
-                {menuGroups.map((group) => (
+
+                {visibleMenuGroups.map((group) => (
                     <div key={group.title}>
+
                         <p className="text-[11px] font-bold text-gray-400 mb-3 px-3">
                             {group.title}
                         </p>
 
                         <div className="space-y-1">
+
                             {group.items.map((item) => {
                                 const Icon = item.icon;
 
@@ -145,9 +251,10 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
                                         to={item.path}
                                         onClick={onNavigate}
                                         className={({ isActive }) =>
-                                            `w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${isActive
-                                                ? "bg-orange-50 text-orange-600"
-                                                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                                            `w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
+                                                isActive
+                                                    ? "bg-orange-50 text-orange-600"
+                                                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                                             }`
                                         }
                                     >
@@ -156,9 +263,11 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
                                     </NavLink>
                                 );
                             })}
+
                         </div>
                     </div>
                 ))}
+
             </nav>
 
             {/* Logout */}
@@ -181,6 +290,7 @@ const AdminSidebar = ({ onNavigate, onClose }) => {
                 </button>
 
             </div>
+
         </aside>
     );
 };
