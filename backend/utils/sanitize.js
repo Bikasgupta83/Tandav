@@ -39,7 +39,8 @@ function sanitizeValue(value, depth = 0) {
       let count = 0;
       for (const [key, val] of Object.entries(value)) {
         if (count >= MAX_KEYS) break;
-        if (key.startsWith("$") || key.includes(".") || BAD_KEYS.has(key)) continue;
+        if (key.startsWith("$") || key.includes(".") || BAD_KEYS.has(key))
+          continue;
         const clean = sanitizeValue(val, depth + 1);
         if (clean === undefined) continue;
         out[key] = clean;
@@ -52,9 +53,11 @@ function sanitizeValue(value, depth = 0) {
   }
 }
 
-const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isPlainObject = (v) =>
+  v !== null && typeof v === "object" && !Array.isArray(v);
 
 const SECTION_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const ELEMENT_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;
 
 // [{ id, label, type? }] -> cleaned list (unique ids)
 function sanitizeSectionsOrder(list) {
@@ -62,11 +65,20 @@ function sanitizeSectionsOrder(list) {
   const seen = new Set();
   const out = [];
   for (const item of list.slice(0, 60)) {
-    if (!isPlainObject(item) || typeof item.id !== "string" || !SECTION_ID.test(item.id)) continue;
+    if (
+      !isPlainObject(item) ||
+      typeof item.id !== "string" ||
+      !SECTION_ID.test(item.id)
+    )
+      continue;
     if (seen.has(item.id)) continue;
     seen.add(item.id);
-    const entry = { id: item.id, label: String(item.label ?? item.id).slice(0, 60) };
-    if (typeof item.type === "string" && SECTION_ID.test(item.type)) entry.type = item.type;
+    const entry = {
+      id: item.id,
+      label: String(item.label ?? item.id).slice(0, 60),
+    };
+    if (typeof item.type === "string" && SECTION_ID.test(item.type))
+      entry.type = item.type;
     out.push(entry);
   }
   return out;
@@ -83,7 +95,68 @@ function sanitizeCustomSections(map) {
   return out;
 }
 
-const OBJECT_SECTIONS = ["navbar", "hero", "products", "about", "testimonials", "footer", "theme", "seo"];
+//  [{ id, name?, type, content?, placeholder?, isPlaceholder?, props? }] -> cleaned list
+function sanitizeElements(list) {
+  if (!Array.isArray(list)) return null;
+  const seen = new Set();
+  const out = [];
+
+  for (const item of list.slice(0, 100)) {
+    if (
+      !isPlainObject(item) ||
+      typeof item.id !== "string" ||
+      !ELEMENT_ID.test(item.id)
+    )
+      continue;
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+
+    const type =
+      typeof item.type === "string" && item.type.trim()
+        ? String(sanitizeValue(item.type.trim().slice(0, 60), 1) || "element")
+        : "element";
+    const name =
+      typeof item.name === "string" && item.name.trim()
+        ? String(sanitizeValue(item.name.trim().slice(0, 80), 1) || "Element")
+        : "Element";
+    const content =
+      typeof item.content === "string"
+        ? String(sanitizeValue(item.content, 1) ?? "")
+        : "";
+    const placeholder =
+      typeof item.placeholder === "string"
+        ? String(sanitizeValue(item.placeholder, 1) ?? "")
+        : "";
+    const isPlaceholder =
+      typeof item.isPlaceholder === "boolean"
+        ? item.isPlaceholder
+        : content.trim().length === 0;
+    const props = isPlainObject(item.props) ? sanitizeValue(item.props, 1) : {};
+
+    out.push({
+      id: item.id,
+      name,
+      type,
+      content,
+      placeholder,
+      isPlaceholder,
+      props,
+    });
+  }
+
+  return out;
+}
+
+const OBJECT_SECTIONS = [
+  "navbar",
+  "hero",
+  "products",
+  "about",
+  "testimonials",
+  "footer",
+  "theme",
+  "seo",
+];
 
 // Turns an arbitrary request body into the exact $set document we are willing to store.
 function buildStoreUpdate(body = {}) {
@@ -104,13 +177,33 @@ function buildStoreUpdate(body = {}) {
   const custom = sanitizeCustomSections(body.customSections);
   if (custom) update.customSections = custom;
 
+  const elements = sanitizeElements(body.elements);
+  if (elements) update.elements = elements;
+
   return update;
 }
 
 // ---------- slugs ----------
 const RESERVED_SLUGS = new Set([
-  "api", "admin", "login", "signup", "dashboard", "editor", "s", "store", "stores", "uploads",
-  "assets", "static", "public", "app", "www", "help", "support", "null", "undefined",
+  "api",
+  "admin",
+  "login",
+  "signup",
+  "dashboard",
+  "editor",
+  "s",
+  "store",
+  "stores",
+  "uploads",
+  "assets",
+  "static",
+  "public",
+  "app",
+  "www",
+  "help",
+  "support",
+  "null",
+  "undefined",
 ]);
 
 function slugify(text = "") {
@@ -127,9 +220,12 @@ function slugify(text = "") {
 // returns an error message, or null when the slug is fine
 function validateSlug(slug) {
   if (typeof slug !== "string") return "Slug is required";
-  if (slug.length < 3 || slug.length > 40) return "Slug must be 3-40 characters";
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return "Use only lowercase letters, numbers and single hyphens";
-  if (RESERVED_SLUGS.has(slug)) return "This address is reserved, please choose another";
+  if (slug.length < 3 || slug.length > 40)
+    return "Slug must be 3-40 characters";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+    return "Use only lowercase letters, numbers and single hyphens";
+  if (RESERVED_SLUGS.has(slug))
+    return "This address is reserved, please choose another";
   return null;
 }
 
@@ -137,6 +233,7 @@ module.exports = {
   sanitizeValue,
   sanitizeSectionsOrder,
   sanitizeCustomSections,
+  sanitizeElements,
   buildStoreUpdate,
   slugify,
   validateSlug,

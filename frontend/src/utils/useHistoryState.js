@@ -1,81 +1,64 @@
-// src/utils/useHistoryState.js
-//
-// useState + undo / redo. Rapid changes (like typing a sentence) are grouped into ONE history entry,
-// so Undo steps back by "an edit", not by a single keystroke.
+import { useCallback, useState } from "react";
 
-import { useCallback, useRef, useState } from "react";
+export function useHistoryState(initialState) {
+  const [history, setHistory] = useState({
+    past: [],
+    present: initialState,
+    future: [],
+  });
 
-export function useHistoryState(initial, { limit = 100, burstMs = 600 } = {}) {
-    const [state, setState] = useState(initial);
-    const [counts, setCounts] = useState({ undo: 0, redo: 0 });
+  const set = useCallback((updater) => {
+    setHistory((prev) => {
+      const nextPresent =
+        typeof updater === "function" ? updater(prev.present) : updater;
+      if (nextPresent === prev.present) return prev;
+      return {
+        past: [...prev.past, prev.present],
+        present: nextPresent,
+        future: [],
+      };
+    });
+  }, []);
 
-    const live = useRef(initial);
-    const past = useRef([]);
-    const future = useRef([]);
-    const burst = useRef(false);
-    const timer = useRef(null);
+  const undo = useCallback(() => {
+    setHistory((prev) => {
+      if (prev.past.length === 0) return prev;
+      const previous = prev.past[prev.past.length - 1];
+      return {
+        past: prev.past.slice(0, -1),
+        present: previous,
+        future: [prev.present, ...prev.future],
+      };
+    });
+  }, []);
 
-    const sync = useCallback(() => setCounts({ undo: past.current.length, redo: future.current.length }), []);
+  const redo = useCallback(() => {
+    setHistory((prev) => {
+      if (prev.future.length === 0) return prev;
+      const next = prev.future[0];
+      return {
+        past: [...prev.past, prev.present],
+        present: next,
+        future: prev.future.slice(1),
+      };
+    });
+  }, []);
 
-    const set = useCallback(
-        (updater) => {
-            const prev = live.current;
-            const next = typeof updater === "function" ? updater(prev) : updater;
-            if (next === prev) return;
+  const reset = useCallback((newPresent) => {
+    setHistory({
+      past: [],
+      present: newPresent,
+      future: [],
+    });
+  }, []);
 
-            if (!burst.current) {
-                past.current.push(prev);
-                if (past.current.length > limit) past.current.shift();
-                future.current = [];
-                burst.current = true;
-            }
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => {
-                burst.current = false;
-            }, burstMs);
-
-            live.current = next;
-            setState(next);
-            sync();
-        },
-        [limit, burstMs, sync]
-    );
-
-    const undo = useCallback(() => {
-        if (past.current.length === 0) return;
-        clearTimeout(timer.current);
-        burst.current = false;
-        future.current.push(live.current);
-        const prev = past.current.pop();
-        live.current = prev;
-        setState(prev);
-        sync();
-    }, [sync]);
-
-    const redo = useCallback(() => {
-        if (future.current.length === 0) return;
-        clearTimeout(timer.current);
-        burst.current = false;
-        past.current.push(live.current);
-        const next = future.current.pop();
-        live.current = next;
-        setState(next);
-        sync();
-    }, [sync]);
-
-    // replace the state AND forget the history (used when a store is loaded)
-    const reset = useCallback(
-        (next) => {
-            clearTimeout(timer.current);
-            burst.current = false;
-            past.current = [];
-            future.current = [];
-            live.current = next;
-            setState(next);
-            sync();
-        },
-        [sync]
-    );
-
-    return { state, set, undo, redo, reset, canUndo: counts.undo > 0, canRedo: counts.redo > 0 };
+  return {
+    state: history.present,
+    set,
+    undo,
+    redo,
+    reset,
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
+  };
 }

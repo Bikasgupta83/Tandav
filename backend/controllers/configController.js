@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 
 const StoreConfig = require("../models/StoreConfig");
 const { buildStoreUpdate, slugify, validateSlug, sanitizeValue, isPlainObject } = require("../utils/sanitize");
+const { updateStoreConfigSchema } = require("../utils/storeValidation")
 
 const isValidId = (id) => typeof id === "string" && mongoose.isValidObjectId(id);
 
@@ -282,6 +283,8 @@ const addOrUpdatePage = async (req, res) => {
     return res.status(500).json({ success: false, message: "Failed to create page" });
   }
 };
+
+
 
 module.exports = {
   getAllStores,
