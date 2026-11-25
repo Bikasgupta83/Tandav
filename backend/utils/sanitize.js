@@ -100,6 +100,7 @@ function sanitizeElements(list) {
   if (!Array.isArray(list)) return null;
   const seen = new Set();
   const out = [];
+  const extraKeys = ["heading", "paragraph", "img", "image", "video"];
 
   for (const item of list.slice(0, 100)) {
     if (
@@ -116,12 +117,16 @@ function sanitizeElements(list) {
         ? String(sanitizeValue(item.type.trim().slice(0, 60), 1) || "element")
         : "element";
     const name =
-      typeof item.name === "string" && item.name.trim()
-        ? String(sanitizeValue(item.name.trim().slice(0, 80), 1) || "Element")
-        : "Element";
+      typeof item.name === "string"
+        ? String(sanitizeValue(item.name.trim().slice(0, 80), 1) ?? "")
+        : "";
     const content =
       typeof item.content === "string"
         ? String(sanitizeValue(item.content, 1) ?? "")
+        : "";
+    const alt =
+      typeof item.alt === "string"
+        ? String(sanitizeValue(item.alt, 1) ?? "")
         : "";
     const placeholder =
       typeof item.placeholder === "string"
@@ -130,17 +135,26 @@ function sanitizeElements(list) {
     const isPlaceholder =
       typeof item.isPlaceholder === "boolean"
         ? item.isPlaceholder
-        : content.trim().length === 0;
+        : content.trim().length === 0 && alt.trim().length === 0;
     const props = isPlainObject(item.props) ? sanitizeValue(item.props, 1) : {};
+
+    const elementFields = {};
+    for (const k of extraKeys) {
+      if (typeof item[k] === "string") {
+        elementFields[k] = String(sanitizeValue(item[k], 1) ?? "");
+      }
+    }
 
     out.push({
       id: item.id,
       name,
       type,
       content,
+      alt,
       placeholder,
       isPlaceholder,
       props,
+      ...elementFields,
     });
   }
 
@@ -168,7 +182,13 @@ function buildStoreUpdate(body = {}) {
   }
 
   for (const key of OBJECT_SECTIONS) {
-    if (isPlainObject(body[key])) update[key] = sanitizeValue(body[key]);
+    if (isPlainObject(body[key])) {
+      const cleanSection = sanitizeValue(body[key]);
+      if (Array.isArray(body[key].elements)) {
+        cleanSection.elements = sanitizeElements(body[key].elements);
+      }
+      update[key] = cleanSection;
+    }
   }
 
   const order = sanitizeSectionsOrder(body.sectionsOrder);
@@ -182,6 +202,7 @@ function buildStoreUpdate(body = {}) {
 
   return update;
 }
+
 
 // ---------- slugs ----------
 const RESERVED_SLUGS = new Set([

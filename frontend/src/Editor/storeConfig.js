@@ -58,6 +58,35 @@ export function normalizeSections(saved, custom = {}) {
   return out;
 }
 
+function normalizeElementItem(el) {
+  if (!el || typeof el !== "object") return el;
+  return {
+    ...el,
+    content: typeof el.content === "string" ? el.content : "",
+    alt: typeof el.alt === "string" ? el.alt : "",
+  };
+}
+
+function withSectionElements(section) {
+  if (!section || typeof section !== "object") return section;
+  return {
+    ...section,
+    elements: Array.isArray(section.elements)
+      ? section.elements.map(normalizeElementItem)
+      : [],
+  };
+}
+
+function serializeSection(section) {
+  if (!section || typeof section !== "object") return section;
+  return {
+    ...section,
+    elements: Array.isArray(section.elements)
+      ? section.elements.map(normalizeElementItem)
+      : [],
+  };
+}
+
 export function configFromDoc(doc = {}) {
   const rawCustom =
     doc.customSections && typeof doc.customSections === "object"
@@ -67,38 +96,54 @@ export function configFromDoc(doc = {}) {
 
   const custom = {};
   for (const s of sections) {
-    if (!CORE_IDS.has(s.id)) custom[s.id] = mergeCustomSection(rawCustom[s.id]);
+    if (!CORE_IDS.has(s.id)) {
+      custom[s.id] = withSectionElements(
+        mergeCustomSection(rawCustom[s.id]) || {},
+      );
+    }
   }
 
   return {
     storeName: doc.storeName || "My Store",
-    navbar: mergeNavbar(doc.navbar),
-    hero: mergeHero(doc.hero),
-    products: mergeProducts(doc.products),
-    about: mergeAbout(doc.about),
-    testimonials: mergeTestimonials(doc.testimonials),
-    footer: mergeFooter(doc.footer),
+    navbar: withSectionElements(mergeNavbar(doc.navbar) || {}),
+    hero: withSectionElements(mergeHero(doc.hero) || {}),
+    products: withSectionElements(mergeProducts(doc.products) || {}),
+    about: withSectionElements(mergeAbout(doc.about) || {}),
+    testimonials: withSectionElements(mergeTestimonials(doc.testimonials) || {}),
+    footer: withSectionElements(mergeFooter(doc.footer) || {}),
     theme: mergeTheme(doc.theme),
     seo: mergeSeo(doc.seo),
     sections,
     custom,
-    elements: Array.isArray(doc.elements) ? doc.elements : [],
+    elements: Array.isArray(doc.elements)
+      ? doc.elements.map(normalizeElementItem)
+      : [],
   };
 }
 
-// what we send to the server (auto-save)
+// what we send to the server (auto-save) -Mayuri
 export function configToPayload(config) {
+  const customSections = {};
+  if (config.custom && typeof config.custom === "object") {
+    for (const [id, sec] of Object.entries(config.custom)) {
+      customSections[id] = serializeSection(sec);
+    }
+  }
+
   return {
     storeName: config.storeName,
-    navbar: config.navbar,
-    hero: config.hero,
-    products: config.products,
-    about: config.about,
-    testimonials: config.testimonials,
-    footer: config.footer,
+    navbar: serializeSection(config.navbar),
+    hero: serializeSection(config.hero),
+    products: serializeSection(config.products),
+    about: serializeSection(config.about),
+    testimonials: serializeSection(config.testimonials),
+    footer: serializeSection(config.footer),
     theme: config.theme,
     seo: config.seo,
     sectionsOrder: config.sections,
-    customSections: config.custom,
+    customSections,
+    elements: Array.isArray(config.elements)
+      ? config.elements.map(normalizeElementItem)
+      : [],
   };
 }

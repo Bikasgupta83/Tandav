@@ -100,6 +100,51 @@ const updateConfig = async (req, res) => {
     if (!isValidId(storeId)) return res.status(400).json({ success: false, message: "Invalid store id" });
 
     const update = buildStoreUpdate(req.body || {});
+    const SECTION_KEYS = ["navbar", "hero", "products", "about", "testimonials", "footer"];
+    const sanitizeElementsArray = (arr) =>
+      Array.isArray(arr)
+        ? arr.map((el) => ({
+            ...el,
+            id: el?.id,
+            type: el?.type,
+            name: typeof el?.name === "string" ? el.name : "",
+            content: typeof el?.content === "string" ? el.content : "",
+            alt: typeof el?.alt === "string" ? el.alt : "",
+            placeholder: el?.placeholder ?? "",
+            isPlaceholder: Boolean(el?.isPlaceholder),
+            props: isPlainObject(el?.props) ? sanitizeValue(el.props, 1) : {},
+          }))
+        : [];
+
+    for (const key of SECTION_KEYS) {
+      if (isPlainObject(req.body?.[key]) && Array.isArray(req.body[key].elements)) {
+        update[key] = {
+          ...(isPlainObject(update[key]) ? update[key] : req.body[key]),
+          elements: sanitizeElementsArray(req.body[key].elements),
+        };
+      }
+    }
+
+    if (isPlainObject(req.body?.customSections)) {
+      const nextCustom = isPlainObject(update.customSections)
+        ? { ...update.customSections }
+        : { ...req.body.customSections };
+
+      for (const [secId, secVal] of Object.entries(req.body.customSections)) {
+        if (isPlainObject(secVal) && Array.isArray(secVal.elements)) {
+          nextCustom[secId] = {
+            ...(isPlainObject(nextCustom[secId]) ? nextCustom[secId] : secVal),
+            elements: sanitizeElementsArray(secVal.elements),
+          };
+        }
+      }
+      update.customSections = nextCustom;
+    }
+
+    if (Array.isArray(req.body?.elements)) {
+      update.elements = sanitizeElementsArray(req.body.elements);
+    }
+
     if (Object.keys(update).length === 0) {
       return res.status(400).json({ success: false, message: "Nothing to update" });
     }

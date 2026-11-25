@@ -15,6 +15,51 @@ import { createDroppedElement } from "./elementConfig";
 
 const EMPTY_CONFIG = configFromDoc({});
 
+const CORE_SECTION_KEYS = new Set([
+  "navbar",
+  "hero",
+  "products",
+  "about",
+  "testimonials",
+  "footer",
+]);
+
+function getTargetSectionId(el, fallback = "hero") {
+  return el?.sectionId || el?.props?.sectionId || fallback || "hero";
+}
+
+function addElementToSection(prevConfig, newElement) {
+  const sectionId = getTargetSectionId(newElement, "hero");
+  const normalizedEl = {
+    ...newElement,
+    sectionId,
+    props: { ...(newElement.props || {}), sectionId },
+  };
+
+  if (CORE_SECTION_KEYS.has(sectionId)) {
+    const currentSec = prevConfig[sectionId] || {};
+    return {
+      ...prevConfig,
+      [sectionId]: {
+        ...currentSec,
+        elements: [...(currentSec.elements || []), normalizedEl],
+      },
+    };
+  }
+
+  const currentCustom = prevConfig.custom?.[sectionId] || {};
+  return {
+    ...prevConfig,
+    custom: {
+      ...(prevConfig.custom || {}),
+      [sectionId]: {
+        ...currentCustom,
+        elements: [...(currentCustom.elements || []), normalizedEl],
+      },
+    },
+  };
+}
+
 export default function TemplateEditor() {
   const { storeId } = useParams();
   const navigate = useNavigate();
@@ -35,7 +80,6 @@ export default function TemplateEditor() {
   const [savedConfig, setSavedConfig] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Professional Editor State
   const [selectedElement, setSelectedElement] = useState({
     type: "section",
     id: "hero",
@@ -50,6 +94,7 @@ export default function TemplateEditor() {
 
   const isResizingLeft = useRef(false);
   const isResizingRight = useRef(false);
+  const savingRef = useRef(false);
 
   const location = useLocation();
   const hashId = useMemo(() => {
@@ -73,41 +118,183 @@ export default function TemplateEditor() {
     [navigate, location.pathname, location.search],
   );
 
-  // to handel the drop and drag of the new element
-
   const handleAddElement = useCallback(
     (newElement) => {
       if (!newElement) return;
-      setConfig((prev) => ({
-        ...prev,
-        elements: [...(prev.elements || []), newElement],
-      }));
-      setSelectedElement({ type: "element", id: newElement.id });
+      const sectionId = getTargetSectionId(newElement, hashId || "hero");
+      const item = {
+        ...newElement,
+        sectionId,
+        props: { ...(newElement.props || {}), sectionId },
+      };
+      setConfig((prev) => addElementToSection(prev, item));
+      setSelectedElement({ type: "element", id: item.id });
       setIsPropertiesOpen(true);
     },
-    [setConfig],
+    [setConfig, hashId],
   );
 
   const handleUpdateElement = useCallback(
     (elementId, patch) => {
-      setConfig((prev) => ({
-        ...prev,
-        elements: (prev.elements || []).map((el) =>
-          el.id === elementId ? { ...el, ...patch } : el,
-        ),
-      }));
+      setConfig((prev) => {
+        let foundElement = null;
+        let currentBucket = null; // { kind: "core" | "custom" | "root", key?: string }
+
+        for (const key of CORE_SECTION_KEYS) {
+          const els = prev[key]?.elements;
+          if (Array.isArray(els)) {
+            const match = els.find((el) => el.id === elementId);
+            if (match) {
+              foundElement = match;
+              currentBucket = { kind: "core", key };
+              break;
+            }
+          }
+        }
+
+        if (!foundElement && prev.custom && typeof prev.custom === "object") {
+          for (const [customId, sec] of Object.entries(prev.custom)) {
+            const els = sec?.elements;
+            if (Array.isArray(els)) {
+              const match = els.find((el) => el.id === elementId);
+              if (match) {
+                foundElement = match;
+                currentBucket = { kind: "custom", key: customId };
+                break;
+              }
+            }
+          }
+        }
+
+        if (!foundElement && Array.isArray(prev.elements)) {
+          const match = prev.elements.find((el) => el.id === elementId);
+          if (match) {
+            foundElement = match;
+            currentBucket = { kind: "root" };
+          }
+        }
+
+        if (!foundElement) return prev;
+
+        const fallbackSection =
+          currentBucket?.kind === "core" || currentBucket?.kind === "custom"
+            ? currentBucket.key
+            : hashId || "hero";
+
+        const targetSectionId =
+          patch.sectionId ??
+          patch.props?.sectionId ??
+          foundElement.sectionId ??
+          foundElement.props?.sectionId ??
+          fallbackSection;
+
+        const updatedEl = {
+          ...foundElement,
+          ...patch,
+          sectionId: targetSectionId,
+          props: {
+            ...(foundElement.props || {}),
+            ...(patch.props || {}),
+            sectionId: targetSectionId,
+          },
+        };
+
+        const next = {
+          ...prev,
+          custom: prev.custom ? { ...prev.custom } : {},
+        };
+
+        // Remove from all buckets first so we never duplicate an element
+        for (const key of CORE_SECTION_KEYS) {
+          if (Array.isArray(next[key]?.elements)) {
+            next[key] = {
+              ...next[key],
+              elements: next[key].elements.filter((el) => el.id !== elementId),
+            };
+          }
+        }
+
+        for (const [customId, sec] of Object.entries(next.custom)) {
+          if (Array.isArray(sec?.elements)) {
+            next.custom[customId] = {
+              ...sec,
+              elements: sec.elements.filter((el) => el.id !== elementId),
+            };
+          }
+        }
+
+        if (Array.isArray(next.elements)) {
+          next.elements = next.elements.filter((el) => el.id !== elementId);
+        }
+
+        // Insert into the target core or custom section
+        if (CORE_SECTION_KEYS.has(targetSectionId)) {
+          const sec = next[targetSectionId] || {};
+          next[targetSectionId] = {
+            ...sec,
+            elements: [...(sec.elements || []), updatedEl],
+          };
+        } else {
+          const sec = next.custom[targetSectionId] || {};
+          next.custom[targetSectionId] = {
+            ...sec,
+            elements: [...(sec.elements || []), updatedEl],
+          };
+        }
+
+        return next;
+      });
     },
-    [setConfig],
+    [setConfig, hashId],
+  );
+  const handleDeleteElement = useCallback(
+    (elementId) => {
+      setConfig((prev) => {
+        const next = { ...prev };
+
+        for (const key of CORE_SECTION_KEYS) {
+          const els = next[key]?.elements;
+          if (Array.isArray(els) && els.some((el) => el.id === elementId)) {
+            next[key] = {
+              ...next[key],
+              elements: els.filter((el) => el.id !== elementId),
+            };
+            return next;
+          }
+        }
+
+        if (next.custom && typeof next.custom === "object") {
+          for (const [customId, sec] of Object.entries(next.custom)) {
+            const els = sec?.elements;
+            if (Array.isArray(els) && els.some((el) => el.id === elementId)) {
+              next.custom = {
+                ...next.custom,
+                [customId]: {
+                  ...sec,
+                  elements: els.filter((el) => el.id !== elementId),
+                },
+              };
+              return next;
+            }
+          }
+        }
+
+        if (Array.isArray(next.elements)) {
+          next.elements = next.elements.filter((el) => el.id !== elementId);
+        }
+
+        return next;
+      });
+
+      setSelectedElement((prev) =>
+        prev?.type === "element" && prev.id === elementId
+          ? { type: "section", id: hashId || "hero" }
+          : prev,
+      );
+    },
+    [setConfig, hashId],
   );
 
-  const PREVIEW_MODES = [
-    { id: "responsive", label: "Responsive", width: "w-full min-h-full" },
-    { id: "mobile", label: "Mobile (380px)", width: "w-[380px]" },
-    { id: "tablet", label: "Tablet (768px)", width: "w-[768px]" },
-    { id: "laptop", label: "Laptop (1024px)", width: "w-[1024px]" },
-  ];
-
-  // Load store configuration
   useEffect(() => {
     let cancelled = false;
     apiFetch(`/config?storeId=${encodeURIComponent(storeId)}`)
@@ -138,7 +325,6 @@ export default function TemplateEditor() {
     };
   }, [storeId, navigate, reset]);
 
-  // Resizable panels handlers
   useEffect(() => {
     const onMove = (e) => {
       if (isResizingLeft.current) {
@@ -163,16 +349,19 @@ export default function TemplateEditor() {
 
   const save = useCallback(
     async (snapshot) => {
+      if (savingRef.current) return;
+      savingRef.current = true;
       setSaving(true);
       try {
         await apiFetch(`/config?storeId=${encodeURIComponent(storeId)}`, {
-          method: "PUT",
+          method: "PATCH",
           body: configToPayload(snapshot),
         });
         setSavedConfig(snapshot);
       } catch (err) {
         console.error("Save failed:", err);
       } finally {
+        savingRef.current = false;
         setSaving(false);
       }
     },
@@ -180,10 +369,12 @@ export default function TemplateEditor() {
   );
 
   useEffect(() => {
-    if (!loaded.id || savedConfig === config || saving) return;
-    const timer = setTimeout(() => save(config), 1000);
+    if (!loaded.id || savedConfig === config) return;
+    const timer = setTimeout(() => {
+      save(config);
+    }, 800);
     return () => clearTimeout(timer);
-  }, [config, loaded.id, savedConfig, saving, save]);
+  }, [config, loaded.id, savedConfig, save]);
 
   const publish = async (published, slug) => {
     setModalBusy(true);
@@ -201,6 +392,23 @@ export default function TemplateEditor() {
       setModalBusy(false);
     }
   };
+
+  const allCanvasElements = useMemo(() => {
+    const list = [...(Array.isArray(config.elements) ? config.elements : [])];
+    for (const key of CORE_SECTION_KEYS) {
+      if (Array.isArray(config[key]?.elements)) {
+        list.push(...config[key].elements);
+      }
+    }
+    if (config.custom && typeof config.custom === "object") {
+      for (const sec of Object.values(config.custom)) {
+        if (Array.isArray(sec?.elements)) {
+          list.push(...sec.elements);
+        }
+      }
+    }
+    return list;
+  }, [config]);
 
   if (loaded.error) {
     return (
@@ -230,7 +438,6 @@ export default function TemplateEditor() {
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-gray-100 font-sans select-none">
-      {/* Professional Top Toolbar */}
       <TopToolbar
         config={config}
         meta={meta}
@@ -248,9 +455,7 @@ export default function TemplateEditor() {
         navigate={navigate}
       />
 
-      {/* 3-Panel Workspace */}
       <div className="flex flex-1 overflow-hidden relative">
-        {/* Left Sidebar (4 Tabs: Add, Sections, Pages, Layers) */}
         <EditorSidebar
           leftWidth={leftWidth}
           config={config}
@@ -261,7 +466,6 @@ export default function TemplateEditor() {
           openAddModal={() => setModal("addSection")}
         />
 
-        {/* Left Panel Resizer */}
         <div
           onMouseDown={(e) => {
             e.preventDefault();
@@ -270,8 +474,6 @@ export default function TemplateEditor() {
           className="w-1 cursor-col-resize bg-gray-200 hover:bg-orange-500 transition-colors z-10"
         />
 
-        {/* Center Canvas Workspace */}
-        {/* to maintain resize functionality -Mayuri */}
         <CanvasWorkspace
           viewport={viewport}
           config={config}
@@ -282,10 +484,11 @@ export default function TemplateEditor() {
           }
           setIsPropertiesOpen={setIsPropertiesOpen}
           onAddElement={handleAddElement}
+          onDeleteElement={handleDeleteElement}
           user={user}
         >
           <CanvasRenderer
-            elements={config.elements || []}
+            elements={allCanvasElements}
             selectedElement={
               selectedElement?.type === "element" ? selectedElement.id : null
             }
@@ -294,6 +497,7 @@ export default function TemplateEditor() {
               setIsPropertiesOpen(true);
             }}
             onUpdateElement={handleUpdateElement}
+            onDeleteElement={handleDeleteElement}
           >
             <Storefront
               config={config}
@@ -310,7 +514,6 @@ export default function TemplateEditor() {
           </CanvasRenderer>
         </CanvasWorkspace>
 
-        {/* Right Panel Resizer */}
         {isPropertiesOpen && (
           <div
             onMouseDown={(e) => {
@@ -321,7 +524,6 @@ export default function TemplateEditor() {
           />
         )}
 
-        {/* Right Properties Inspector */}
         {isPropertiesOpen && (
           <PropertiesInspector
             rightWidth={rightWidth}
