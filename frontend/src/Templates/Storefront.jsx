@@ -74,6 +74,45 @@ const isVisible = (config, id) => {
   }
 };
 
+function renderLiveTextElement(el) {
+  if (!el || !el.id) return null;
+  const props = el.props || {};
+  const text =
+    typeof el.content === "string" && el.content.trim().length > 0
+      ? el.content
+      : typeof props.text === "string" && props.text.trim().length > 0
+        ? props.text
+        : "";
+
+  if (!text) return null;
+
+  const x = Number(el.x ?? props.x ?? 0);
+  const y = Number(el.y ?? props.y ?? 0);
+
+  const textStyle = {
+    position: "absolute",
+    left: `${x}px`,
+    top: `${y}px`,
+    color: props.color || el.color || "inherit",
+    fontSize: props.fontSize || el.fontSize || undefined,
+    fontWeight: props.fontWeight || el.fontWeight || undefined,
+    fontFamily: props.fontFamily || el.fontFamily || undefined,
+    lineHeight: props.lineHeight || el.lineHeight || undefined,
+    opacity: 1,
+    zIndex: props.zIndex ?? 30,
+  };
+
+  return (
+    <div
+      key={el.id}
+      style={textStyle}
+      className="pointer-events-none select-none whitespace-pre-wrap break-words"
+    >
+      {text}
+    </div>
+  );
+}
+
 function Storefront({
   config,
   editor = false,
@@ -87,6 +126,25 @@ function Storefront({
   useGoogleFont(config.theme?.font);
 
   const { navbar, footer } = config;
+
+  const liveElements = !editor
+    ? [
+        ...(Array.isArray(config.elements) ? config.elements : []),
+        ...[
+          "navbar",
+          "hero",
+          "products",
+          "about",
+          "testimonials",
+          "footer",
+        ].flatMap((key) =>
+          Array.isArray(config[key]?.elements) ? config[key].elements : [],
+        ),
+        ...Object.values(config.custom || {}).flatMap((sec) =>
+          Array.isArray(sec?.elements) ? sec.elements : [],
+        ),
+      ]
+    : [];
 
   const renderSection = (section) => {
     switch (section.id) {
@@ -157,6 +215,12 @@ function Storefront({
           </Frame>
         );
       })}
+
+      {!editor && liveElements.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-30">
+          {liveElements.map((el) => renderLiveTextElement(el))}
+        </div>
+      )}
     </div>
   );
 }

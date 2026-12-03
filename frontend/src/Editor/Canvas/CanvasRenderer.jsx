@@ -186,7 +186,11 @@ export default function CanvasRenderer({
   }, [draggingId, elements, onUpdateElement]);
 
   return (
-    <div ref={canvasRef} className="relative min-h-full w-full">
+    <div
+      ref={canvasRef}
+      onClick={() => onSelectElement?.(null)}
+      className="relative min-h-full w-full"
+    >
       {children}
 
       {elements.map((el, index) => {
@@ -194,6 +198,7 @@ export default function CanvasRenderer({
         const isVideo = el.type === "video";
         const isMedia = isImage || isVideo;
         const isSquareBox = el.type === "box";
+        const isSelected = selectedElement === el.id;
 
         const rawContent = typeof el.content === "string" ? el.content : "";
         const hasMedia = rawContent.trim().length > 0;
@@ -267,12 +272,12 @@ export default function CanvasRenderer({
                 e.stopPropagation();
                 onSelectElement?.(el.id);
               }}
-              className={`group z-20 inline-flex items-center justify-center rounded-md border border-dashed cursor-grab active:cursor-grabbing transition ${
-                hasMedia ? "p-1 bg-white/25" : "min-h-14 min-w-28 bg-white/35"
+              className={`group z-20 inline-flex items-center justify-center rounded-md cursor-grab active:cursor-grabbing transition ${
+                hasMedia ? "p-1" : "min-h-14 min-w-28 bg-white/35 border border-dashed border-gray-400/80"
               } ${
-                selectedElement === el.id
-                  ? "border-orange-500 ring-2 ring-orange-400/25"
-                  : "border-gray-400/80 hover:border-orange-400"
+                isSelected
+                  ? "border border-dashed border-orange-500 bg-white/25 ring-2 ring-orange-400/25"
+                  : "hover:border hover:border-dashed hover:border-orange-400"
               }`}
             >
               <button
@@ -284,7 +289,9 @@ export default function CanvasRenderer({
                 }}
                 title="Remove element"
                 aria-label="Remove element"
-                className="absolute -top-2.5 -right-2.5 z-30 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-red-500/40 bg-red-500/25 text-[11px] font-bold text-red-900/80 backdrop-blur-[1px] transition hover:bg-red-500/45"
+                className={`absolute -top-2.5 -right-2.5 z-30 h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-red-500/40 bg-red-500/25 text-[11px] font-bold text-red-900/80 backdrop-blur-[1px] transition hover:bg-red-500/45 ${
+                  isSelected ? "flex" : "hidden group-hover:flex"
+                }`}
               >
                 ×
               </button>
@@ -315,6 +322,13 @@ export default function CanvasRenderer({
           );
         }
 
+        const customStyle = {
+          ...TIMES_FONT,
+          color: el.color || el.props?.color || undefined,
+          fontSize: el.fontSize || el.props?.fontSize || undefined,
+          fontWeight: el.fontWeight || el.props?.fontWeight || undefined,
+        };
+
         return (
           <div
             key={el.id}
@@ -324,12 +338,12 @@ export default function CanvasRenderer({
               e.stopPropagation();
               onSelectElement?.(el.id);
             }}
-            className={`group z-20 inline-flex w-52 items-center rounded-md border border-dashed px-3 py-1.5 cursor-grab active:cursor-grabbing transition-all ${
-              faded ? "opacity-60" : "opacity-85"
-            } ${
-              selectedElement === el.id
-                ? "border-orange-500 bg-orange-50/35 ring-2 ring-orange-400/20"
-                : "border-amber-400/80 bg-white/30 hover:border-amber-500 hover:bg-white/45"
+            className={`group z-20 inline-flex items-center rounded-md px-2 py-1 cursor-grab active:cursor-grabbing transition-[background-color,box-shadow,opacity] duration-200 ease-out ${
+              isSelected
+                ? `min-w-52 border border-dashed border-orange-500/80 bg-orange-50/30 px-3 py-1.5 shadow-sm ring-2 ring-orange-400/20 ${
+                    faded ? "opacity-75" : "opacity-95"
+                  }`
+                : "border border-transparent bg-transparent opacity-100 shadow-none ring-0 hover:border-amber-400/60 hover:bg-white/25"
             }`}
           >
             <button
@@ -341,7 +355,11 @@ export default function CanvasRenderer({
               }}
               title="Remove element"
               aria-label="Remove element"
-              className="absolute -top-2.5 -right-2.5 z-30 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-red-500/40 bg-red-500/25 text-[11px] font-bold text-red-900/80 backdrop-blur-[1px] transition hover:bg-red-500/45"
+              className={`absolute -top-2.5 -right-2.5 z-30 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border border-red-500/40 bg-red-500/25 text-[11px] font-bold text-red-900/80 backdrop-blur-[1px] transition-all duration-200 ease-out hover:scale-105 hover:bg-red-500/45 ${
+                isSelected
+                  ? "pointer-events-auto scale-100 opacity-100"
+                  : "pointer-events-none scale-75 opacity-0 group-hover:pointer-events-auto group-hover:scale-100 group-hover:opacity-100"
+              }`}
             >
               ×
             </button>
@@ -350,15 +368,21 @@ export default function CanvasRenderer({
               type="text"
               value={rawContent}
               placeholder={placeholderText}
-              style={TIMES_FONT}
+              style={customStyle}
+              size={Math.max(10, rawContent.length + 1)}
               onPointerDown={(e) => e.stopPropagation()}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextText = e.target.value;
                 onUpdateElement?.(el.id, {
-                  content: e.target.value,
-                  isPlaceholder: e.target.value.trim().length === 0,
-                })
-              }
-              className={`w-full bg-transparent text-left placeholder:text-gray-600/75 focus:outline-none ${
+                  content: nextText,
+                  isPlaceholder: nextText.trim().length === 0,
+                  props: {
+                    ...(el.props || {}),
+                    text: nextText,
+                  },
+                });
+              }}
+              className={`w-auto min-w-[8ch] bg-transparent text-left placeholder:text-gray-600/75 focus:outline-none transition-colors duration-200 ease-out ${
                 el.type === "heading"
                   ? "text-sm font-bold text-gray-800"
                   : "text-xs text-gray-700"
@@ -366,6 +390,7 @@ export default function CanvasRenderer({
             />
           </div>
         );
+
       })}
     </div>
   );
