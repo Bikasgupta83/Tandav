@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 
-const STEPS = ["email", "code", "password", "done"];
+
+const STEPS=["email","code","password","done"]
+
 
 function EyeIcon({ visible }) {
   if (visible) {
@@ -14,6 +16,7 @@ function EyeIcon({ visible }) {
         stroke="currentColor"
         className="w-5 h-5"
       >
+      
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
